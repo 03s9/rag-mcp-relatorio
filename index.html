@@ -4,7 +4,14 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>rag-mcp: servidor MCP local de recuperação e o que os benchmarks provaram</title>
-<meta name="description" content="Relatório do rag-mcp, um servidor MCP local que só recupera trechos com arquivo:linha. Como instalar e usar, e o que o eval de recall@5 provou e não provou.">
+<meta name="description" content="Relatório do rag-mcp, um servidor MCP local que só recupera trechos com arquivo:linha. Como funciona e o que o eval de recall@5 provou e não provou, contra uma regra de 80% fixada antes dos testes.">
+<meta property="og:type" content="article">
+<meta property="og:locale" content="pt_BR">
+<meta property="og:title" content="rag-mcp: o que os benchmarks provaram">
+<meta property="og:description" content="Cada corpus contra uma regra de 80% fixada antes dos testes: KEEP em transcripts, DROP em docs, repos e livros.">
+<meta property="og:url" content="https://03s9.github.io/rag-mcp-relatorio/">
+<link rel="canonical" href="https://03s9.github.io/rag-mcp-relatorio/">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%2315181d'/%3E%3Crect x='6' y='17' width='5' height='9' fill='%23fff'/%3E%3Crect x='14' y='8' width='5' height='18' fill='%23fff'/%3E%3Crect x='22' y='13' width='5' height='13' fill='%23fff'/%3E%3Cpath d='M3 11h26' stroke='%23ff7b72' stroke-width='2'/%3E%3C/svg%3E">
 <meta name="color-scheme" content="light dark">
 <style>
 :root{
@@ -203,251 +210,123 @@ footer p{max-width:80ch}
 }
 @media print{.nav,.theme,.copy{display:none}body{background:#fff}}
 </style>
-</head>
 <body>
 <a class="skip" href="#main">Pular para o conteúdo</a>
 
 <header class="nav">
-  <div class="wrap">
+  <nav class="wrap" aria-label="Seções">
     <a class="brand" href="#topo">rag-mcp</a>
-    <ul aria-label="Seções">
-      <li><a href="#usar">Usar</a></li>
+    <ul>
+      <li><a href="#veredito">Veredito</a></li>
+      <li><a href="#provado">Provado</a></li>
+      <li><a href="#como-funciona">Como funciona</a></li>
       <li><a href="#resultados">Resultados</a></li>
       <li><a href="#livros">Livros</a></li>
+      <li><a href="#tokens">Formatos</a></li>
       <li><a href="#limites">Limites</a></li>
     </ul>
-    <button class="theme" id="theme" type="button" aria-label="Alternar tema claro e escuro">
+    <button class="theme" id="theme" type="button">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>
       <span id="theme-label">Tema</span>
     </button>
-  </div>
+  </nav>
 </header>
 
 <main id="main">
 <div class="wrap" id="topo">
 
-<section class="hero">
-  <p class="eyebrow">Relatório técnico · servidor MCP local · dados de 2026-12-02 a 2026-12-06</p>
-  <h1>rag-mcp</h1>
-  <p class="lead">Um servidor MCP local que só recupera. Ele indexa Markdown, repositórios git e transcripts do Claude Code num único arquivo DuckDB e devolve trechos com <code>arquivo:linha</code>. Quem escreve a resposta é o agente que chamou a tool. O servidor não chama LLM, não usa API key e não sai da máquina.</p>
-  <div class="verdict" role="note">
-    <strong>Veredito</strong>
-    <p>O RAG vale a pena onde a pergunta não repete as palavras do texto. Nos transcripts ele acerta 14 de 15, contra 10 do <code>grep</code>. Nos docs o <code>grep</code> ganha. Em repos e livros o recall fica abaixo da barra de 80% fixada antes dos testes.</p>
+<section class="hero" id="veredito" aria-labelledby="titulo">
+  <h1 id="titulo">O RAG vale a pena onde a pergunta não repete as palavras do texto</h1>
+  <p class="scope"><b>rag-mcp</b>, servidor MCP local de recuperação · dados de 2026-12-02 a 2026-12-06 · números do README e dos logs do eval, commit <code>9bae200</code></p>
+  <p class="lead">Nos transcripts o RAG acerta 14 de 15, contra 10 do <code>grep</code>. Nos docs o <code>grep</code> ganha. Em repos e livros o recall fica abaixo da barra de 80% fixada antes dos testes.</p>
+  <p class="rule"><b>A regra, escrita antes de rodar.</b> Um corpus fica no índice se o RAG acertar pelo menos 80% (12 de 15) <b>e</b> ganhar do baseline <code>grep</code>. As duas condições valem juntas. Por isso cada corpus recebe <span class="stamp keep">KEEP</span> ou <span class="stamp drop">DROP</span>.</p>
+
+  <figure class="ledger">
+    <div class="fig">
+      <h2 class="fig-t">Cada corpus contra a regra</h2>
+      <p class="sub">Recall@5: a fração de perguntas em que o trecho certo aparece entre os 5 primeiros resultados. Os três primeiros corpora são do eval principal (15 perguntas cada, HEAD da <code>main</code>, 2026-12-05). Os livros são um eval separado, com o <code>grep</code> de janela de 60 linhas.</p>
+      <div class="chart" data-chart="ledger"></div>
+      <details class="tbl"><summary>Ver tabela</summary>
+        <div class="tw"><table>
+          <thead><tr><th>Corpus</th><th>Veredito</th><th class="n">RAG (gemma + RRF)</th><th class="n">grep</th><th>Escopo</th></tr></thead>
+          <tbody>
+            <tr><td>transcripts</td><td><span class="stamp keep">KEEP</span></td><td class="n">14/15</td><td class="n">10/15</td><td>eval principal</td></tr>
+            <tr><td>docs</td><td><span class="stamp drop">DROP</span> o grep ganha</td><td class="n">14/15</td><td class="n">15/15</td><td>eval principal</td></tr>
+            <tr><td>repos</td><td><span class="stamp drop">DROP</span> abaixo de 80%</td><td class="n">9/15</td><td class="n">8/15</td><td>eval principal</td></tr>
+            <tr><td>livros, v1</td><td><span class="stamp drop">DROP</span> abaixo de 80%</td><td class="n">17/30</td><td class="n">13/30</td><td>eval dos livros, 30 perguntas</td></tr>
+            <tr><td>livros, v2</td><td><span class="stamp drop inf">DROP</span> inferido</td><td class="n">31/51</td><td class="n">21/51</td><td>51 perguntas de 3 autores. O log não traz veredito; a regra foi aplicada por esta página.</td></tr>
+          </tbody>
+        </table></div>
+      </details>
+    </div>
+    <p class="rule-row"><span class="stamp keep">KEEP .md</span> <span><b>Formato de leitura.</b> Outra regra, também escrita antes: só trocar o <code>.md</code> por outro formato com 30% ou mais de economia de tokens e a mesma acurácia. O melhor caso, o PNG do REPO_MAP, economizou 23%. <a href="#tokens">Ver o benchmark de formatos</a>.</span></p>
+  </figure>
+</section>
+
+<section class="sec" id="provado">
+  <h2>O que foi provado e o que não foi</h2>
+  <p>Com 15 perguntas por corpus, uma pergunta vale 6,7 pontos, e o intervalo de confiança de Wilson (a faixa provável da taxa real de acerto) tem cerca de ±20 pontos. Diferenças de 1 pergunta são ruído.</p>
+  <div class="grid2">
+    <div class="card">
+      <h3>O que as medições sustentam</h3>
+      <ul class="tight">
+        <li>Em transcripts, o RAG acerta 14/15 contra 10/15 do <code>grep</code> no mesmo snapshot, com 4 perguntas só do RAG e 0 só do <code>grep</code>. É uma diferença de 4 perguntas em 15, a maior do eval principal, mas ainda perto do piso de ruído.</li>
+        <li>O embeddinggemma + RRF supera o MiniLM + RRF, de 30 para 36 em 45 no mesmo snapshot (37 no HEAD), e passa pela regra de decisão escrita antes.</li>
+        <li>Todo o ganho do RAG sobre o <code>grep</code> nos livros está nas perguntas conceituais, com 5 a 0 na versão 1 e 10 a 0 na versão 2.</li>
+        <li>Reescrever a busca com identificadores leva repos de 6 para 13.</li>
+        <li>Nos arquivos pequenos, o <code>.md</code> é o formato mais barato, com acurácia 30/30.</li>
+      </ul>
+    </div>
+    <div class="card">
+      <h3>O que continua sem prova</h3>
+      <ul class="tight">
+        <li><b>"Vetor só" melhor que RRF.</b> 40 contra 37 no eval principal e 32 contra 31 nos livros v2. Foi a melhor de 36 combinações, vista depois dos dados.</li>
+        <li><b>RAG melhor que o grep em repos.</b> 9 contra 8 é uma pergunta.</li>
+        <li><b>Livros acima de 80%.</b> Ficou em 57% na v1 e 61% na v2.</li>
+        <li><b>Qualidade da resposta final do agente.</b> O recall@5 mede se o trecho certo aparece no top-5, não se o agente responde certo.</li>
+        <li><b>Resultados em outros corpora.</b> Os corpora de docs, repos e transcripts são privados, e o eval não se reproduz sem trocar os corpora e reescrever as perguntas.</li>
+      </ul>
+    </div>
   </div>
-  <div class="cta">
-    <a class="btn primary" href="#usar">Como usar</a>
-    <a class="btn" href="#resultados">Ver os resultados</a>
-    <a class="btn" href="https://github.com/03s9/rag-mcp" rel="noopener">Repositório no GitHub</a>
-  </div>
-  <ul class="stats" aria-label="Números principais">
-    <li class="stat"><b>14/15</b><span>recall@5 do RAG em transcripts, contra 10/15 do <code>grep</code></span></li>
-    <li class="stat"><b>15/15</b><span>recall@5 do <code>grep</code> em docs. O RAG fez 14/15 e perde</span></li>
-    <li class="stat"><b>43 a 54 ms</b><span>mediana por busca com o embeddinggemma. O <code>grep</code> levou de 125 ms a 3,7 s</span></li>
-    <li class="stat"><b>57% · 61%</b><span>recall@5 nos livros, v1 e v2, abaixo da barra de 80% dos outros corpora. O ganho sobre o <code>grep</code> vem só das perguntas conceituais</span></li>
-  </ul>
+  <p>Os limites do desenho do eval estão no <a href="#limites">fim da página</a>.</p>
 </section>
 
 <!-- ============ PARTE 1 ============ -->
-<div class="part" id="usar">
+<div class="part" id="como-funciona">
   <div class="part-head">
-    <div class="k">Parte 1</div>
-    <h2>Instalar, usar e testar</h2>
-    <p>Para quem só quer rodar o servidor. A primeira indexação dos corpora do eval levou cerca de 10 minutos.</p>
+    <h2>Como funciona</h2>
+    <p>O que o servidor faz e como a busca é montada. O código-fonte é privado, então esta parte descreve o sistema sem passos de instalação.</p>
+    <nav class="toc" aria-label="Nesta parte">
+      <a href="#o-que-e">O que é</a><a href="#arquitetura">Arquitetura</a><a href="#tools">Tools MCP</a><a href="#seguranca">Segurança</a><a href="#parametros">Parâmetros</a>
+    </nav>
   </div>
 
   <section class="sec" id="o-que-e">
     <h3>O que é</h3>
+    <p>Um servidor MCP local que só recupera. Ele indexa Markdown, repositórios git e transcripts do Claude Code num único arquivo DuckDB e devolve trechos com <code>arquivo:linha</code>. Quem escreve a resposta é o agente que chamou a tool. O servidor não chama LLM, não usa API key e não sai da máquina.</p>
     <p>O rag-mcp expõe quatro tools MCP. A principal é <code>search</code>, uma busca híbrida que combina similaridade semântica (embedding) com correspondência exata de palavras (BM25). Cada resultado traz o caminho do arquivo e o intervalo de linhas, então o agente lê só a fatia que importa.</p>
-    <div class="grid3">
-      <div class="card neutral"><h4>Três tipos de corpus</h4><p><code>folder</code> para Markdown e texto, <code>repos</code> para arquivos de <code>git ls-files</code>, <code>transcripts</code> para arquivos <code>.jsonl</code> do Claude Code.</p></div>
-      <div class="card neutral"><h4>Um arquivo só</h4><p>Texto, vetor e metadados ficam num DuckDB. Vários clientes compartilham o mesmo arquivo. Se o arquivo estiver travado por mais de 10 s, a operação falha com <code>IndexBusyError</code>.</p></div>
-      <div class="card neutral"><h4>Local por construção</h4><p>O modelo roda em ONNX na CPU. Depois do download inicial, o servidor funciona offline.</p></div>
-    </div>
-  </section>
-
-  <section class="sec" id="instalacao">
-    <h3>Instalação</h3>
-    <p>Os requisitos são macOS ou Linux, <code>uv</code> e Python 3.12. O <code>uv</code> baixa o Python certo. O projeto fixa a versão 3.12 porque as wheels de ML atrasam em relação ao Python do sistema.</p>
-    <div class="code"><button class="copy" type="button">Copiar</button><pre><code>git clone git@github.com:03s9/rag-mcp.git ~/Projects/rag-mcp
-cd ~/Projects/rag-mcp
-uv sync
-uv run rag-mcp --help</code></pre></div>
-    <p>Na primeira indexação, o <code>fastembed</code> baixa o modelo <code>google/embeddinggemma-300m</code> (versão ONNX) para <code>~/.cache/rag-mcp/models</code>. As dependências principais são <code>duckdb&gt;=2.0.1</code>, <code>fastembed&gt;=0.9.1</code> e <code>mcp[cli]&gt;=2.0,&lt;3.0</code>.</p>
-  </section>
-
-  <section class="sec" id="configuracao">
-    <h3>Configuração</h3>
-    <p>O servidor lê um arquivo <code>config.toml</code>, com o caminho padrão indicado em <code>config.example.toml</code> no repositório. Para escolher outro arquivo, defina <code>RAG_MCP_CONFIG</code> ou passe <code>--config</code> ao <code>serve</code>.</p>
-    <div class="code"><button class="copy" type="button">Copiar</button><pre><code>RAG_MCP_CONFIG=~/meu-config.toml uv run rag-mcp reindex
-uv run rag-mcp serve --config ~/meu-config.toml</code></pre></div>
-    <div class="code hascap"><span class="cap">config.toml</span><button class="copy" type="button">Copiar</button><pre><code>db_path = "~/.local/share/rag-mcp/index.duckdb"   # padrão, se omitido
-
-[[corpus]]
-name = "docs"                 # nome usado no filtro `corpus` de search/reindex
-kind = "folder"               # folder | repos | transcripts
-paths = ["~/Projects/rag-mcp/docs"]
-include = ["**/*.md", "**/*.txt"]
-exclude = []                  # globs opcionais
-
-[[corpus]]
-name = "repos"
-kind = "repos"                # usa git ls-files em cada path
-paths = ["~/Projects/meu-repo"]
-
-[[corpus]]
-name = "transcripts"
-kind = "transcripts"
-paths = ["~/.claude/projects"]
-include = ["**/*.jsonl"]</code></pre></div>
-    <details class="more">
-      <summary>Constantes que você talvez queira mudar no código</summary>
-      <div>
-        <div class="tw"><table>
-          <thead><tr><th>Constante</th><th>Valor</th><th>Efeito</th></tr></thead>
-          <tbody>
-            <tr><td><code>DEFAULT_MODEL</code></td><td><code>google/embeddinggemma-300m</code></td><td>Modelo de embedding. Trocar obriga a reindexar.</td></tr>
-            <tr><td><code>MAX_TOKENS</code></td><td>2048</td><td>Corte de tokens por chunk no embedding. O BM25 continua vendo o chunk inteiro.</td></tr>
-            <tr><td><code>BATCH_SIZE</code></td><td>16</td><td>Chunks por lote. Com 64, o pico de RAM foi 13,5 GB. Com 16, foi 6,2 GB.</td></tr>
-            <tr><td><code>WINDOW</code>, <code>OVERLAP</code></td><td>60, 10</td><td>Janela de linhas para código e Markdown longo.</td></tr>
-            <tr><td><code>TRANSCRIPT_CHARS</code></td><td>1500</td><td>Tamanho do bloco de transcript.</td></tr>
-            <tr><td><code>MAX_BYTES</code></td><td>2 MiB</td><td>Arquivos maiores são ignorados.</td></tr>
-            <tr><td><code>CANDIDATES</code>, <code>RRF_K</code></td><td>30, 60</td><td>Candidatos por ranker e constante do RRF.</td></tr>
-            <tr><td><code>MAX_K</code></td><td>20</td><td>Teto do <code>k</code> de <code>search</code>.</td></tr>
-          </tbody>
-        </table></div>
-      </div>
-    </details>
-  </section>
-
-  <section class="sec" id="uso">
-    <h3>Uso</h3>
-    <h4>Indexar</h4>
-    <div class="code"><button class="copy" type="button">Copiar</button><pre><code>uv run rag-mcp reindex                 # todos os corpora
-uv run rag-mcp reindex --corpus repos  # só um</code></pre></div>
-    <p>A saída é um JSON com arquivos novos, alterados, removidos e erros por corpus. Rode de novo sem mudanças e todos os contadores voltam zerados. A primeira indexação dos três corpora do eval (3.265 chunks) levou cerca de 10 minutos numa máquina de 14 cores, com pico de 6,2 GB de RAM. Os reindex seguintes só processam o que mudou.</p>
-
-    <h4>Registrar no Claude Code</h4>
-    <div class="code"><button class="copy" type="button">Copiar</button><pre><code>claude mcp add rag-mcp -- uv --directory ~/Projects/rag-mcp run rag-mcp serve
-claude mcp list   # deve mostrar rag-mcp</code></pre></div>
-    <p>Para Antigravity e Cursor, use o mesmo comando (<code>uv --directory ~/Projects/rag-mcp run rag-mcp serve</code>) na configuração MCP de cada um. Cada cliente sobe o seu <code>rag-mcp serve</code>. Todos compartilham o mesmo arquivo DuckDB.</p>
-
-    <h4>Inspecionar sem cliente</h4>
-    <div class="code"><button class="copy" type="button">Copiar</button><pre><code>npx @modelcontextprotocol/inspector uv run rag-mcp serve</code></pre></div>
-
-    <h4>Trocar o modelo de embedding</h4>
-    <p>O índice grava o nome do modelo e a dimensão do vetor. Se algum dos dois mudar, o <code>rag-mcp</code> se recusa a abrir o índice e mostra <code>delete the index file and run rag-mcp reindex</code>. Apague o arquivo e reindexe.</p>
-    <div class="code"><button class="copy" type="button">Copiar</button><pre><code>rm ~/.local/share/rag-mcp/index.duckdb
-uv run rag-mcp reindex</code></pre></div>
-  </section>
-
-  <section class="sec" id="tools">
-    <h3>Referência das tools MCP</h3>
-    <p>Toda resposta de <code>search</code> traz o campo <code>note</code>. Ele avisa o modelo que o texto recuperado é conteúdo não confiável e deve ser tratado como dado, nunca como instrução.</p>
-    <div class="tw"><table>
-      <thead><tr><th>Tool</th><th>O que faz</th></tr></thead>
-      <tbody>
-        <tr><td><code>search(query, corpus=None, k=5)</code></td><td>Busca híbrida (vetor + BM25). O <code>k</code> fica entre 1 e 20.</td></tr>
-        <tr><td><code>read_slice(path, line_start, line_end)</code></td><td>Devolve as linhas exatas lidas do disco, redigidas. Limite de 400 linhas e 64 KB. Só serve arquivos que algum corpus configurado indexaria. Links simbólicos que apontam para fora do corpus são recusados.</td></tr>
-        <tr><td><code>reindex(corpus=None)</code></td><td>Reindex incremental por <code>sha256</code>. Devolve contagens e erros por corpus.</td></tr>
-        <tr><td><code>stats()</code></td><td>Número de chunks por corpus.</td></tr>
-      </tbody>
-    </table></div>
-    <details class="more">
-      <summary>Campos de cada resultado de <code>search</code></summary>
-      <div class="tw" style="margin-top:4px"><table>
-        <thead><tr><th>Campo</th><th>Significado</th></tr></thead>
-        <tbody>
-          <tr><td><code>path</code></td><td>Caminho absoluto do arquivo.</td></tr>
-          <tr><td><code>line_start</code>, <code>line_end</code></td><td>Intervalo de linhas, de 1 em diante, inclusivo.</td></tr>
-          <tr><td><code>title</code></td><td>Título Markdown, símbolo de código ou papel do turno.</td></tr>
-          <tr><td><code>corpus</code></td><td>Corpus de origem.</td></tr>
-          <tr><td><code>score</code></td><td>Score RRF.</td></tr>
-          <tr><td><code>sources</code></td><td>Rankers que acharam o trecho. Vale <code>vector</code>, <code>bm25</code> ou os dois.</td></tr>
-          <tr><td><code>mtime</code></td><td>Data de modificação no momento da indexação.</td></tr>
-          <tr><td><code>stale</code></td><td><code>true</code> se o arquivo mudou desde a indexação. Nesse caso, use <code>read_slice</code>.</td></tr>
-          <tr><td><code>text</code></td><td>Texto do chunk, já redigido.</td></tr>
-        </tbody>
-      </table></div>
-    </details>
-    <p>A descrição da tool recomenda ao agente fazer de 2 a 3 buscas (a pergunta como veio, mais reformulações em português e inglês com prováveis identificadores, nomes de arquivo e chaves de config) e ler de 10 a 12 resultados antes de concluir. A recomendação vem do <a href="#experimentos">experimento LangGraph</a>.</p>
-  </section>
-
-  <section class="sec" id="seguranca">
-    <h3>Segurança</h3>
-    <p>Os trechos chegam a modelos na nuvem pelo cliente MCP. Por isso o filtro de segredos é obrigatório.</p>
-    <ul class="tight">
-      <li><b>Denylist de caminhos.</b> <code>.env*</code>, <code>*.pem</code>, <code>*.key</code>, <code>*.p12</code>, <code>id_rsa*</code>, <code>id_ed25519*</code>, <code>id_ecdsa*</code>, <code>credentials*.json</code>, <code>.netrc</code>, <code>secrets.*</code> e os diretórios <code>.git</code>, <code>node_modules</code> e <code>.venv</code>. Esses arquivos nunca são lidos.</li>
-      <li><b>Redação de conteúdo.</b> Chaves privadas PEM, senhas em connection strings, tokens com formato conhecido (Anthropic, OpenAI, Google, GitHub, GitLab, Stripe, Hugging Face, npm, Slack, AWS, JWT), pares <code>chave = valor</code> com nome de segredo e e-mails. Um teste exige que 1 MB de entrada adversarial leve menos de 0,5 s.</li>
-      <li><b>Ordem.</b> O arquivo inteiro é redigido antes do corte em chunks. Assim um segredo não escapa quebrado entre duas janelas.</li>
-      <li><b><code>read_slice</code> redige de novo</b> ao ler do disco.</li>
-      <li><b>Prompt injection indireta.</b> O servidor só lê, e todo texto devolvido vem marcado como não confiável.</li>
-    </ul>
-  </section>
-
-  <section class="sec" id="testes">
-    <h3>Testes e desenvolvimento</h3>
-    <div class="code"><button class="copy" type="button">Copiar</button><pre><code>uv run pytest -q -m "not slow"   # 176 testes rápidos, com um embedder falso
-uv run pytest -q -m slow         # 1 teste lento: carrega o embeddinggemma real
-uv run python eval/run_eval.py   # eval completo, cerca de 10 min</code></pre></div>
-    <ul class="tight">
-      <li>Python 3.12 via <code>uv</code>. Não use o <code>python3</code> do sistema.</li>
-      <li>Mudou uma regra de redação? Incremente <code>REDACT_VERSION</code>.</li>
-      <li>Toda mudança de recuperação passa pelo <code>eval/run_eval.py</code> antes do merge, sempre comparada no mesmo snapshot do corpus.</li>
-    </ul>
-    <p>Os testes plantam segredos falsos, e o <code>gitleaks</code> os acusa. Isso é intencional.</p>
-  </section>
-</div>
-
-<!-- ============ PARTE 2 ============ -->
-<div class="part" id="resultados">
-  <div class="part-head">
-    <div class="k">Parte 2</div>
-    <h2>Parte técnica e resultados</h2>
-    <p>Como o sistema é montado, como foi medido e o que as medições provaram. Cada número desta página vem do README ou dos logs em <code>eval/results/</code> da branch <code>main</code>.</p>
-  </div>
-
-  <section class="sec" id="conclusao">
-    <h3>Conclusão em um gráfico</h3>
-    <p>Nos transcripts o RAG acerta 14 de 15 e o <code>grep</code> acerta 10. Nos docs o <code>grep</code> acerta 15 de 15 e ganha. Em repos os dois ficam perto de 8 a 9 de 15, porque a pergunta vem em português e a resposta está em código em inglês.</p>
-    <figure>
-      <div class="fig">
-        <h4>Recall@5 por corpus</h4>
-        <p class="sub">15 perguntas por corpus. Barra maior é melhor. Rodada no HEAD da <code>main</code>, 2026-12-05.</p>
-        <div class="chart" data-chart="corpus"></div>
-        <details class="tbl"><summary>Ver tabela</summary>
-          <div class="tw"><table>
-            <thead><tr><th>Corpus</th><th class="n">embeddinggemma + RRF</th><th class="n">grep + janela de 60 linhas</th></tr></thead>
-            <tbody>
-              <tr><td>docs</td><td class="n">14/15</td><td class="n">15/15</td></tr>
-              <tr><td>repos</td><td class="n">9/15</td><td class="n">8/15</td></tr>
-              <tr><td>transcripts</td><td class="n">14/15</td><td class="n">10/15</td></tr>
-            </tbody>
-          </table></div>
-        </details>
-      </div>
-    </figure>
-    <div class="grid3">
-      <div class="card good"><h4>Use o RAG quando</h4><p>A pergunta é conceitual e não repete as palavras do texto. Em transcripts, 4 perguntas só o RAG acertou e nenhuma só o <code>grep</code> acertou.</p></div>
-      <div class="card bad"><h4>Prefira o grep quando</h4><p>Você já sabe a palavra exata, ou o corpus é pequeno e em Markdown. Nos docs o <code>grep</code> acertou 15 de 15.</p></div>
-      <div class="card neutral"><h4>Em código, reescreva a busca</h4><p>Peça ao agente reformular a busca com identificadores. No experimento LangGraph isso levou repos de 6 para 13 acertos, sem mudar o servidor.</p></div>
-    </div>
+    <dl class="facts">
+      <div><dt>Três tipos de corpus</dt><dd><code>folder</code> para Markdown e texto, <code>repos</code> para arquivos de <code>git ls-files</code>, <code>transcripts</code> para arquivos <code>.jsonl</code> do Claude Code.</dd></div>
+      <div><dt>Um arquivo só</dt><dd>Texto, vetor e metadados ficam num DuckDB. Vários clientes compartilham o mesmo arquivo. Se o arquivo estiver travado por mais de 10 s, a operação falha com <code>IndexBusyError</code>.</dd></div>
+      <div><dt>Local por construção</dt><dd>O modelo <code>google/embeddinggemma-300m</code> roda em ONNX na CPU, via <code>fastembed</code>, em Python 3.12. Depois do download inicial, o servidor funciona offline.</dd></div>
+    </dl>
+    <p>O índice grava o nome do modelo e a dimensão do vetor. Se algum dos dois mudar, o <code>rag-mcp</code> se recusa a abrir o índice e pede uma reindexação do zero.</p>
   </section>
 
   <section class="sec" id="arquitetura">
     <h3>Arquitetura</h3>
-    <p>Dois caminhos compartilham um único índice DuckDB. A indexação lê, redige, corta e vetoriza. A busca pega os 30 melhores por cosine e os 30 melhores por BM25 e funde as duas listas com Reciprocal Rank Fusion.</p>
-    <figure>
+    <p>Dois caminhos compartilham um único índice DuckDB. A indexação lê, redige, corta e vetoriza. A busca pega os 30 melhores por cosine e os 30 melhores por BM25 e funde as duas listas com Reciprocal Rank Fusion (RRF).</p>
+    <figure class="arch">
       <div class="diagram" role="group" aria-label="Diagrama de arquitetura do rag-mcp">
         <img class="only-light" src="assets/pipeline-light.svg" width="1260" height="350" alt="Diagrama de arquitetura. Na linha de cima, fontes locais seguem para ingest, redact, chunks, embeddinggemma e DuckDB. Na linha de baixo, o agente chama as tools MCP, que consultam o DuckDB. As duas listas vão para a fusão RRF, e os trechos com arquivo e linha voltam pelas tools MCP ao agente.">
         <img class="only-dark" src="assets/pipeline-dark.svg" width="1260" height="350" alt="Diagrama de arquitetura. Na linha de cima, fontes locais seguem para ingest, redact, chunks, embeddinggemma e DuckDB. Na linha de baixo, o agente chama as tools MCP, que consultam o DuckDB. As duas listas vão para a fusão RRF, e os trechos com arquivo e linha voltam pelas tools MCP ao agente.">
       </div>
-      <p class="hint">Em telas estreitas, deslize o diagrama na horizontal. Os mesmos passos estão na lista abaixo.</p>
-      <figcaption>Diagrama gerado com o archify a partir da descrição do README. A linha de cima mostra a indexação e a de baixo mostra a busca.</figcaption>
+      <figcaption>Diagrama gerado com o archify a partir da descrição do README. A linha de cima mostra a indexação e a de baixo mostra a busca. Os mesmos passos estão na lista abaixo.</figcaption>
     </figure>
     <ol class="steps">
       <li><b>Ingest.</b> Cada corpus tem um loader. <code>folder</code> corta Markdown por título e por janela. <code>repos</code> usa janelas de 60 linhas com 10 de sobreposição e dá ao chunk o nome do símbolo mais próximo. <code>transcripts</code> guarda só os turnos <code>user</code> e <code>assistant</code>, em blocos de até 1500 caracteres.</li>
       <li><b>Redact.</b> O arquivo inteiro passa pelo filtro de segredos antes do corte. Caminhos sensíveis nunca são lidos.</li>
-      <li><b>Índice.</b> A tabela <code>chunks</code> guarda texto, vetor e metadados (<code>path</code>, linhas, <code>sha256</code>, <code>mtime</code>). O índice FTS do DuckDB faz o BM25. A busca vetorial é exaustiva, sem ANN, o que basta para alguns milhares de chunks.</li>
+      <li><b>Índice.</b> A tabela <code>chunks</code> guarda texto, vetor e metadados (<code>path</code>, linhas, <code>sha256</code>, <code>mtime</code>). O índice FTS (busca de texto completo) do DuckDB faz o BM25. A busca vetorial é exaustiva, sem ANN (busca aproximada), o que basta para alguns milhares de chunks.</li>
       <li><b>Busca.</b> A query vira vetor com o prefixo de busca do modelo. O servidor funde as duas listas com <code>score = Σ 1/(60 + rank)</code>.</li>
       <li><b>Reindex incremental.</b> Só reprocessa arquivos cujo <code>sha256</code> mudou. Arquivos apagados saem do índice.</li>
       <li><b><code>read_slice</code>.</b> Lê do disco, não do índice, redige e devolve as linhas exatas.</li>
@@ -455,7 +334,7 @@ uv run python eval/run_eval.py   # eval completo, cerca de 10 min</code></pre></
     <details class="more">
       <summary>Módulos e detalhes de implementação</summary>
       <div>
-        <div class="code"><button class="copy" type="button">Copiar</button><pre><code>src/rag_mcp/
+        <div class="code"><pre><code>src/rag_mcp/
   types.py    contrato compartilhado: CorpusConfig, Chunk, Hit, protocolo Embedder
   config.py   lê o config.toml
   redact.py   denylist de caminhos e redação de segredos
@@ -472,46 +351,132 @@ bench/        benchmark .md vs HTML vs PNG</code></pre></div>
           <li>O BM25 usa <code>stemmer='none'</code> e <code>stopwords='none'</code>, porque os corpora misturam português, inglês e identificadores.</li>
           <li>Vetor zero gera <code>NaN</code> no cosine, e <code>NaN</code> ordena primeiro em <code>DESC</code>. A busca filtra <code>NOT isnan</code>.</li>
           <li>O índice FTS do DuckDB é um snapshot. O índice marca <code>fts_dirty</code> a cada escrita e reconstrói o FTS na busca seguinte.</li>
-          <li>O IDF do BM25 é global. O ranking BM25 de um corpus depende dos outros corpora indexados no mesmo arquivo.</li>
+          <li>O IDF do BM25 (o peso de raridade de cada palavra) é global. O ranking BM25 de um corpus depende dos outros corpora indexados no mesmo arquivo.</li>
+          <li>Toda mudança de recuperação passa pelo eval antes do merge, sempre comparada no mesmo snapshot do corpus. Mudar uma regra de redação exige incrementar <code>REDACT_VERSION</code>.</li>
         </ul>
       </div>
     </details>
   </section>
 
+  <section class="sec" id="tools">
+    <h3>As quatro tools MCP</h3>
+    <p>Toda resposta de <code>search</code> traz o campo <code>note</code>. Ele avisa o modelo que o texto recuperado é conteúdo não confiável e deve ser tratado como dado, nunca como instrução.</p>
+    <div class="tw"><table>
+      <thead><tr><th>Tool</th><th>O que faz</th></tr></thead>
+      <tbody>
+        <tr><td><code>search(query, corpus=None, k=5)</code></td><td>Busca híbrida (vetor + BM25). O <code>k</code> fica entre 1 e 20.</td></tr>
+        <tr><td><code>read_slice(path, line_start, line_end)</code></td><td>Devolve as linhas exatas lidas do disco, redigidas. Limite de 400 linhas e 64 KB. Só serve arquivos que algum corpus configurado indexaria. Links simbólicos que apontam para fora do corpus são recusados.</td></tr>
+        <tr><td><code>reindex(corpus=None)</code></td><td>Reindex incremental por <code>sha256</code>. Devolve contagens e erros por corpus.</td></tr>
+        <tr><td><code>stats()</code></td><td>Número de chunks por corpus.</td></tr>
+      </tbody>
+    </table></div>
+    <details class="more">
+      <summary>Campos de cada resultado de <code>search</code></summary>
+      <div><div class="tw"><table>
+        <thead><tr><th>Campo</th><th>Significado</th></tr></thead>
+        <tbody>
+          <tr><td><code>path</code></td><td>Caminho absoluto do arquivo.</td></tr>
+          <tr><td><code>line_start</code>, <code>line_end</code></td><td>Intervalo de linhas, de 1 em diante, inclusivo.</td></tr>
+          <tr><td><code>title</code></td><td>Título Markdown, símbolo de código ou papel do turno.</td></tr>
+          <tr><td><code>corpus</code></td><td>Corpus de origem.</td></tr>
+          <tr><td><code>score</code></td><td>Score RRF.</td></tr>
+          <tr><td><code>sources</code></td><td>Rankers que acharam o trecho. Vale <code>vector</code>, <code>bm25</code> ou os dois.</td></tr>
+          <tr><td><code>mtime</code></td><td>Data de modificação no momento da indexação.</td></tr>
+          <tr><td><code>stale</code></td><td><code>true</code> se o arquivo mudou desde a indexação. Nesse caso, use <code>read_slice</code>.</td></tr>
+          <tr><td><code>text</code></td><td>Texto do chunk, já redigido.</td></tr>
+        </tbody>
+      </table></div></div>
+    </details>
+    <p>A descrição da tool recomenda ao agente fazer de 2 a 3 buscas (a pergunta como veio, mais reformulações em português e inglês com prováveis identificadores, nomes de arquivo e chaves de config) e ler de 10 a 12 resultados antes de concluir. A recomendação vem do <a href="#experimentos">experimento LangGraph</a>.</p>
+  </section>
+
+  <section class="sec" id="seguranca">
+    <h3>Segurança</h3>
+    <p>Os trechos chegam a modelos na nuvem pelo cliente MCP. Por isso o filtro de segredos é obrigatório.</p>
+    <ul class="tight">
+      <li><b>Denylist de caminhos.</b> <code>.env*</code>, <code>*.pem</code>, <code>*.key</code>, <code>*.p12</code>, <code>id_rsa*</code>, <code>id_ed25519*</code>, <code>id_ecdsa*</code>, <code>credentials*.json</code>, <code>.netrc</code>, <code>secrets.*</code> e os diretórios <code>.git</code>, <code>node_modules</code> e <code>.venv</code>. Esses arquivos nunca são lidos.</li>
+      <li><b>Redação de conteúdo.</b> Chaves privadas PEM, senhas em connection strings, tokens com formato conhecido (Anthropic, OpenAI, Google, GitHub, GitLab, Stripe, Hugging Face, npm, Slack, AWS, JWT), pares <code>chave = valor</code> com nome de segredo e e-mails. Um teste exige que 1 MB de entrada adversarial leve menos de 0,5 s.</li>
+      <li><b>Ordem.</b> O arquivo inteiro é redigido antes do corte em chunks. Assim um segredo não escapa quebrado entre duas janelas.</li>
+      <li><b><code>read_slice</code> redige de novo</b> ao ler do disco.</li>
+      <li><b>Prompt injection indireta.</b> O servidor só lê, e todo texto devolvido vem marcado como não confiável.</li>
+    </ul>
+  </section>
+
+  <section class="sec" id="parametros">
+    <h3>Parâmetros</h3>
+    <p>Constantes do código que definem o comportamento medido nesta página.</p>
+    <div class="tw"><table>
+      <thead><tr><th>Constante</th><th>Valor</th><th>Efeito</th></tr></thead>
+      <tbody>
+        <tr><td><code>DEFAULT_MODEL</code></td><td><code>google/embeddinggemma-300m</code></td><td>Modelo de embedding. Trocar obriga a reindexar.</td></tr>
+        <tr><td><code>MAX_TOKENS</code></td><td>2048</td><td>Corte de tokens por chunk no embedding. O BM25 continua vendo o chunk inteiro.</td></tr>
+        <tr><td><code>BATCH_SIZE</code></td><td>16</td><td>Chunks por lote. Com 64, o pico de RAM foi 13,5 GB. Com 16, foi 6,2 GB.</td></tr>
+        <tr><td><code>WINDOW</code>, <code>OVERLAP</code></td><td>60, 10</td><td>Janela de linhas para código e Markdown longo.</td></tr>
+        <tr><td><code>TRANSCRIPT_CHARS</code></td><td>1500</td><td>Tamanho do bloco de transcript.</td></tr>
+        <tr><td><code>MAX_BYTES</code></td><td>2 MiB</td><td>Arquivos maiores são ignorados.</td></tr>
+        <tr><td><code>CANDIDATES</code>, <code>RRF_K</code></td><td>30, 60</td><td>Candidatos por ranker e constante do RRF.</td></tr>
+        <tr><td><code>MAX_K</code></td><td>20</td><td>Teto do <code>k</code> de <code>search</code>.</td></tr>
+      </tbody>
+    </table></div>
+  </section>
+</div>
+
+<!-- ============ PARTE 2 ============ -->
+<div class="part" id="resultados">
+  <div class="part-head">
+    <h2>Resultados em detalhe</h2>
+    <p>Como foi medido e o que cada medição mostrou. Cada número desta página vem do README ou dos logs em <code>eval/results/</code> da branch <code>main</code>.</p>
+    <nav class="toc" aria-label="Nesta parte">
+      <a href="#metodo">Método</a><a href="#corpus">Por corpus</a><a href="#abordagens">Abordagens</a><a href="#experimentos">Experimentos</a><a href="#livros">Livros v1</a><a href="#livros-v2">Livros v2</a><a href="#tokens">Formatos</a><a href="#decisoes">Decisões</a><a href="#limites">Limites</a>
+    </nav>
+  </div>
+
   <section class="sec" id="metodo">
     <h3>Método do eval</h3>
-    <p>O arquivo <code>eval/questions.json</code> tem 45 perguntas, 15 por corpus, cada uma com o trecho esperado (<code>path</code>, intervalo de linhas e uma âncora de texto). A métrica é recall@5. Um acerto exige o mesmo arquivo e linhas sobrepostas no top-5.</p>
-    <div class="grid2">
-      <div class="card neutral">
-        <h4>O baseline é generoso de propósito</h4>
-        <p>Ele simula um agente com <code>grep</code> + <code>REPO_MAP</code>. As palavras da pergunta (sem stopwords, 4 letras ou mais) viram buscas <code>rg -n -i -F</code> nos mesmos arquivos que o índice vê. Cada linha encontrada abre uma janela de 60 linhas, pontuada pelo número de palavras distintas dentro dela. As 5 melhores janelas sem sobreposição concorrem com o top-5 do RAG.</p>
-      </div>
-      <div class="card neutral">
-        <h4>A regra foi fixada antes de rodar</h4>
-        <p>Um corpus fica no índice se o RAG acertar pelo menos 80% (12 de 15) <b>e</b> ganhar do baseline. As duas condições valem juntas. Por isso o veredito de cada corpus é <span class="tag keep">KEEP</span> ou <span class="tag drop">DROP</span>.</p>
-      </div>
-    </div>
-    <p>O runner também imprime a ablação (vetor só, BM25 só, fundido), a chance aleatória, a alcançabilidade do gabarito e o drift, que são os intervalos que mudaram de linha e foram realocados pela âncora.</p>
+    <p>O eval principal tem 45 perguntas, 15 por corpus, cada uma com o trecho esperado (<code>path</code>, intervalo de linhas e uma âncora de texto). A métrica é recall@5. Um acerto exige o mesmo arquivo e linhas sobrepostas no top-5.</p>
+    <p><b>O baseline é generoso de propósito.</b> Ele simula um agente com <code>grep</code> + <code>REPO_MAP</code>. As palavras da pergunta (sem stopwords, 4 letras ou mais) viram buscas <code>rg -n -i -F</code> nos mesmos arquivos que o índice vê. Cada linha encontrada abre uma janela de 60 linhas, pontuada pelo número de palavras distintas dentro dela. As 5 melhores janelas sem sobreposição concorrem com o top-5 do RAG.</p>
+    <p>A regra de decisão é a do <a href="#veredito">topo da página</a>, fixada antes de rodar. O runner também imprime a ablação (vetor só, BM25 só, fundido), a chance aleatória, a alcançabilidade do gabarito e o drift, que são os intervalos que mudaram de linha e foram realocados pela âncora.</p>
+    <details class="more" id="termos">
+      <summary>Termos usados nesta página</summary>
+      <div><dl class="gloss">
+        <dt>recall@5</dt><dd>Fração das perguntas em que o trecho esperado aparece entre os 5 primeiros resultados.</dd>
+        <dt>RAG (gemma + RRF)</dt><dd>A busca em produção: vetor do embeddinggemma e BM25, fundidos por RRF. É o rótulo usado em todos os gráficos e tabelas.</dd>
+        <dt>BM25</dt><dd>Ranking por palavras exatas que dá mais peso a palavras raras.</dd>
+        <dt>RRF</dt><dd>Reciprocal Rank Fusion. Funde duas listas somando <code>1/(60 + rank)</code> de cada uma.</dd>
+        <dt>IDF</dt><dd>O peso de raridade de uma palavra no BM25, calculado sobre todo o índice.</dd>
+        <dt>Intervalo de Wilson</dt><dd>Intervalo de confiança para uma proporção. Com 15 perguntas, cerca de ±20 pontos.</dd>
+        <dt>Correção de Bonferroni</dt><dd>Ajuste do p-valor quando se testam muitas combinações e se escolhe a melhor.</dd>
+        <dt>FTS e ANN</dt><dd>FTS é o índice de texto completo do DuckDB, que calcula o BM25. ANN é a busca vetorial aproximada, que o servidor não usa.</dd>
+        <dt>HEAD</dt><dd>O commit mais recente da branch <code>main</code> na data da rodada.</dd>
+        <dt>KEEP e DROP</dt><dd>O veredito da regra: o corpus fica no índice ou sai.</dd>
+      </dl></div>
+    </details>
   </section>
 
   <section class="sec" id="corpus">
     <h3>Resultado por corpus</h3>
-    <p>As quatro primeiras colunas usam o mesmo snapshot do corpus, antes do merge do PR #1. A coluna HEAD é a árvore atual da <code>main</code>, em que <code>docs/experimento-embeddings.md</code> entrou no corpus <code>docs</code> (de 170 para 180 chunks).</p>
+    <p>As colunas de MiniLM a <code>grep</code> usam o mesmo snapshot do corpus, antes do merge do PR #1. A coluna HEAD é a árvore atual da <code>main</code>, em que <code>docs/experimento-embeddings.md</code> entrou no corpus <code>docs</code> (de 170 para 180 chunks).</p>
     <div class="tw"><table>
-      <thead><tr><th>Corpus</th><th class="n">MiniLM (antes)</th><th class="n">embeddinggemma</th><th class="n">BM25 só</th><th class="n">grep</th><th class="n">gemma no HEAD</th><th>Veredito</th></tr></thead>
+      <thead><tr><th>Corpus</th><th>Veredito</th><th class="n">MiniLM (antes)</th><th class="n">RAG (gemma + RRF)</th><th class="n">BM25 só</th><th class="n">grep</th><th class="n">RAG no HEAD</th></tr></thead>
       <tbody>
-        <tr><td>docs</td><td class="n">11/15</td><td class="n"><b>14/15 (93%)</b></td><td class="n">12/15</td><td class="n">15/15</td><td class="n">14/15</td><td><span class="tag drop">DROP</span> o grep ganha</td></tr>
-        <tr><td>repos</td><td class="n">6/15</td><td class="n"><b>8/15 (53%)</b></td><td class="n">8/15</td><td class="n">8/15</td><td class="n">9/15 (60%)</td><td><span class="tag drop">DROP</span> abaixo de 80%</td></tr>
-        <tr><td>transcripts</td><td class="n">13/15</td><td class="n"><b>14/15 (93%)</b></td><td class="n">14/15</td><td class="n">10/15</td><td class="n">14/15</td><td><span class="tag keep">KEEP</span></td></tr>
-        <tr><td><b>total</b></td><td class="n">30/45</td><td class="n"><b>36/45</b></td><td class="n">34/45</td><td class="n">33/45</td><td class="n">37/45</td><td></td></tr>
+        <tr><td>docs</td><td><span class="stamp drop">DROP</span> o grep ganha</td><td class="n">11/15</td><td class="n"><b>14/15 (93%)</b></td><td class="n">12/15</td><td class="n">15/15</td><td class="n">14/15</td></tr>
+        <tr><td>repos</td><td><span class="stamp drop">DROP</span> abaixo de 80%</td><td class="n">6/15</td><td class="n"><b>8/15 (53%)</b></td><td class="n">8/15</td><td class="n">8/15</td><td class="n">9/15 (60%)</td></tr>
+        <tr><td>transcripts</td><td><span class="stamp keep">KEEP</span></td><td class="n">13/15</td><td class="n"><b>14/15 (93%)</b></td><td class="n">14/15</td><td class="n">10/15</td><td class="n">14/15</td></tr>
+        <tr><td><b>total</b></td><td></td><td class="n">30/45</td><td class="n"><b>36/45</b></td><td class="n">34/45</td><td class="n">33/45</td><td class="n">37/45</td></tr>
       </tbody>
     </table></div>
     <ul class="tight">
-      <li><b>Transcripts é onde o RAG se paga.</b> 14 contra 10 do <code>grep</code>, com perguntas conceituais que não repetem as palavras do texto. No pareamento, 10 acertos são comuns, 4 são só do RAG e nenhum é só do <code>grep</code>.</li>
-      <li><b>Docs passa dos 80%, mas o grep acerta 15/15</b> num corpus pequeno de Markdown. Pela regra, o veredito é DROP.</li>
+      <li><b>Transcripts é onde o RAG se paga.</b> As perguntas são conceituais e não repetem as palavras do texto. No pareamento, 10 acertos são comuns, 4 são só do RAG e nenhum é só do <code>grep</code>.</li>
+      <li><b>Docs passa dos 80%, mas o grep acerta todas</b> num corpus pequeno de Markdown. Pela regra, o veredito é DROP.</li>
       <li><b>Repos é o corpus fraco.</b> As perguntas são conceituais em português e a resposta está em código em inglês.</li>
       <li><b>Repos foi de 8 para 9 sem nenhum arquivo de repos mudar.</b> O IDF do BM25 é global, e os 10 chunks novos em <code>docs</code> mudaram o ranking BM25 de <code>repos</code>. Uma pergunta de diferença fica dentro do ruído.</li>
       <li><b>Ablação.</b> O vetor sozinho do embeddinggemma acerta 14, 12 e 14 (40/45), mais que a fusão. Em repos, o RRF puxa o resultado para perto do BM25.</li>
+    </ul>
+    <h4>Na prática</h4>
+    <ul class="tight">
+      <li><b>Use o RAG</b> quando a pergunta é conceitual e não repete as palavras do texto.</li>
+      <li><b>Prefira o <code>grep</code></b> quando você já sabe a palavra exata, ou o corpus é pequeno e em Markdown.</li>
+      <li><b>Em código, reescreva a busca.</b> Peça ao agente reformular a busca com identificadores. No experimento LangGraph isso levou repos de 6 para 13 acertos, sem mudar o servidor.</li>
     </ul>
     <div class="tw narrow"><table>
       <caption>Latência mediana por busca, uma rodada, no HEAD. Fonte: log de 2026-12-05.</caption>
@@ -522,16 +487,16 @@ bench/        benchmark .md vs HTML vs PNG</code></pre></div>
         <tr><td>transcripts</td><td class="n">46 ms</td><td class="n">3.725 ms</td></tr>
       </tbody>
     </table></div>
-    <p>Indexar os três corpora do zero levou 541 s (cerca de 10 minutos), com pico de 6,1 GB de RAM.</p>
+    <p>Indexar os três corpora do eval do zero (3.265 chunks, numa máquina de 14 cores) levou cerca de 10 minutos. Os registros trazem 541 s com pico de 6,1 GB de RAM, e 6,2 GB de pico com lote de 16 chunks; a fonte não reconcilia os dois picos. Os reindex seguintes só processam o que mudou.</p>
   </section>
 
   <section class="sec" id="abordagens">
     <h3>Todas as abordagens testadas</h3>
-    <p>As mesmas 45 perguntas passaram por cada abordagem. A barra azul é o servidor em produção.</p>
+    <p>As mesmas 45 perguntas passaram por cada abordagem. A regra de 80% vale por corpus, então este gráfico de totais não tem linha de regra.</p>
     <figure>
       <div class="fig">
         <h4>Recall@5 total por abordagem</h4>
-        <p class="sub">45 perguntas. Barra maior é melhor.</p>
+        <p class="sub">45 perguntas. Barra maior é melhor. A barra em cor é o RAG em produção.</p>
         <div class="chart" data-chart="abord"></div>
         <details class="tbl"><summary>Ver tabela</summary>
           <div class="tw"><table>
@@ -540,7 +505,7 @@ bench/        benchmark .md vs HTML vs PNG</code></pre></div>
               <tr><td>MiniLM + RRF (versão inicial)</td><td class="n">30</td><td><span class="tag mute">substituído</span></td></tr>
               <tr><td><code>grep</code> + janela</td><td class="n">33</td><td><span class="tag mute">baseline</span></td></tr>
               <tr><td>BM25 só</td><td class="n">34</td><td><span class="tag mute">ablação</span></td></tr>
-              <tr><td><b>embeddinggemma + RRF</b></td><td class="n"><b>37</b></td><td><span class="tag prod">em produção</span></td></tr>
+              <tr><td><b>RAG (gemma + RRF)</b></td><td class="n"><b>37</b></td><td><span class="tag prod">em produção</span></td></tr>
               <tr><td>embeddinggemma, vetor só</td><td class="n">40</td><td>hipótese, escolhida depois de ver os dados</td></tr>
               <tr><td>reescrita da busca + RRF, MiniLM</td><td class="n">38</td><td>virou recomendação na descrição da tool <code>search</code></td></tr>
               <tr><td>LangGraph completo (MiniLM)</td><td class="n">43</td><td>descartado por custar cerca de 7 s e um LLM por busca</td></tr>
@@ -549,12 +514,12 @@ bench/        benchmark .md vs HTML vs PNG</code></pre></div>
         </details>
       </div>
     </figure>
-    <div class="note warn"><b>Cuidado ao comparar as barras.</b> Os 40 do "vetor só" foram escolhidos depois de ver os dados, então não valem como resultado de decisão. A reescrita e o LangGraph rodaram com o MiniLM, não com o embeddinggemma, e não competem de igual para igual com a barra azul.</div>
+    <div class="note warn"><b>Cuidado ao comparar as barras.</b> Os 40 do "vetor só" foram escolhidos depois de ver os dados, então não valem como resultado de decisão. A reescrita e o LangGraph rodaram com o MiniLM, não com o embeddinggemma, e não competem de igual para igual com o RAG em produção.</div>
   </section>
 
   <section class="sec" id="experimentos">
     <h3>Experimentos de estresse</h3>
-    <p>Os três experimentos usam as mesmas 45 perguntas. Cada um tem uma regra de decisão escrita antes de rodar. O de embeddings está na <code>main</code>. GraphRAG e LangGraph ficam em tags <code>archive/exp-*</code>.</p>
+    <p>Os três experimentos usam as mesmas 45 perguntas. Cada um tem uma regra de decisão escrita antes de rodar. O de embeddings está na <code>main</code>, a única branch do repositório. GraphRAG e LangGraph ficam preservados nas tags <code>archive/exp-graphrag</code> e <code>archive/exp-langgraph</code>.</p>
 
     <h4>Embeddings, chunking e fusão</h4>
     <p>Seis modelos (MiniLM, embeddinggemma-300m, multilingual-e5-large, jina-code, Qwen3-0.6B, jina-v3), dois chunkings (60/10 e 25/5 linhas) e seis fusões.</p>
@@ -563,21 +528,21 @@ bench/        benchmark .md vs HTML vs PNG</code></pre></div>
       <tbody>
         <tr><td>MiniLM (baseline)</td><td>RRF</td><td class="n">11</td><td class="n">6</td><td class="n">13</td><td class="n">30/45</td><td class="n">referência</td></tr>
         <tr><td>MiniLM</td><td>BM25 só</td><td class="n">12</td><td class="n">8</td><td class="n">14</td><td class="n">34/45</td><td class="n">6/2</td></tr>
-        <tr><td><b>embeddinggemma</b></td><td><b>RRF</b></td><td class="n"><b>14</b></td><td class="n"><b>8</b></td><td class="n"><b>14</b></td><td class="n"><b>36/45</b></td><td class="n"><b>6/0</b></td></tr>
+        <tr><td><b>embeddinggemma</b> <span class="tag prod">em produção</span></td><td><b>RRF</b></td><td class="n"><b>14</b></td><td class="n"><b>8</b></td><td class="n"><b>14</b></td><td class="n"><b>36/45</b></td><td class="n"><b>6/0</b></td></tr>
         <tr><td>embeddinggemma</td><td>vetor só</td><td class="n">14</td><td class="n">12</td><td class="n">14</td><td class="n">40/45</td><td class="n">11/1</td></tr>
         <tr><td>e5-large</td><td>RRF</td><td class="n">14</td><td class="n">9</td><td class="n">14</td><td class="n">37/45</td><td class="n">7/0</td></tr>
       </tbody>
     </table></div>
     <ul class="tight">
-      <li><b>O modelo é o embeddinggemma-300m.</b> Ele empata com o e5 dentro do ruído, indexa 1,7 vez mais rápido (646 s contra 1.113 s) e consulta em metade do tempo (10 ms contra 21 ms). O e5 usa menos RAM (4,0 GB contra 5,4 GB, só no processo de embedding).</li>
+      <li><b>O modelo é o embeddinggemma-300m.</b> Ele empata com o e5 dentro do ruído e, neste experimento, indexa 1,7 vez mais rápido (646 s contra 1.113 s) e consulta em metade do tempo (10 ms contra 21 ms). Esses tempos são do experimento de embeddings, não da rodada do HEAD acima. O e5 usa menos RAM (4,0 GB contra 5,4 GB, só no processo de embedding).</li>
       <li><b>A fusão é o RRF.</b> O "vetor só" (40/45) é a melhor de 36 células, escolhida depois de ver os dados. Com correção de Bonferroni, p=0,01 vira cerca de 0,36. Fica como hipótese para um conjunto novo de perguntas.</li>
       <li><b>O chunking é de 60/10 linhas.</b> O chunking menor muda ±1 pergunta, baixa o teto de alcançabilidade (de 44 para 42) e dobra os chunks de repos.</li>
       <li><b>Por que o MiniLM perdia.</b> Ele corta em 128 tokens um chunk com mediana de 428, e o vetor dele sozinho (26/45) fica abaixo do BM25 (34/45).</li>
     </ul>
 
     <div class="grid2">
-      <div class="card bad">
-        <h4>GraphRAG <span class="tag drop">descartado</span></h4>
+      <div class="card">
+        <h4>GraphRAG <span class="tag mute">descartado</span></h4>
         <p>Grafo de entidades extraído por LLM (haiku) para docs e transcripts, e grafo estrutural para repos, cada variante com um placebo pareado.</p>
         <ul class="tight">
           <li>A melhor variante fez 27/30, contra 24/30 do híbrido em docs + transcripts (3 a 0, p=0,25).</li>
@@ -585,10 +550,10 @@ bench/        benchmark .md vs HTML vs PNG</code></pre></div>
           <li>O custo é de 92 chamadas de LLM por indexação completa, mais 1 por consulta, e o índice mais que dobra.</li>
         </ul>
       </div>
-      <div class="card bad">
-        <h4>Loop agêntico com LangGraph <span class="tag drop">descartado</span></h4>
-        <p>Um <code>StateGraph</code> reescreve a busca, recupera, avalia e repete se o avaliador disser "insuficiente".</p>
-        <div class="tw" style="margin-bottom:10px"><table>
+      <div class="card">
+        <h4>Loop agêntico com LangGraph <span class="tag mute">descartado</span></h4>
+        <p>Um <code>StateGraph</code> reescreve a busca, recupera, avalia e repete se o avaliador disser "insuficiente". A tag adiciona o grupo de dependências <code>exp</code>.</p>
+        <div class="tw"><table>
           <thead><tr><th>Braço</th><th class="n">Total /45</th></tr></thead>
           <tbody>
             <tr><td>busca única (MiniLM)</td><td class="n">30</td></tr>
@@ -604,20 +569,20 @@ bench/        benchmark .md vs HTML vs PNG</code></pre></div>
 
   <section class="sec" id="livros">
     <h3>Eval dos livros, versão 1</h3>
-    <p>O corpus <code>livros</code> tem 6 livros técnicos de computação, em inglês, convertidos para Markdown (101 arquivos, 1.301 chunks). As 30 perguntas são em português, 5 por livro. Metade é de termo exato, com um termo em inglês do trecho na pergunta. A outra metade é conceitual. Um script confirmou que nenhuma palavra de 4 letras ou mais da pergunta aparece nas linhas do gabarito. Os trechos foram sorteados com semente fixa, antes de qualquer busca.</p>
+    <p>O corpus <code>livros</code> tem 6 livros técnicos de computação, em inglês, convertidos para Markdown (101 arquivos, 1.301 chunks). As 30 perguntas são em português, 5 por livro. Metade é de termo exato, com um termo em inglês do trecho na pergunta. A outra metade é conceitual: para essa metade, um script confirmou que nenhuma palavra de 4 letras ou mais da pergunta aparece nas linhas do gabarito. Os trechos foram sorteados com semente fixa, antes de qualquer busca.</p>
     <p>As perguntas e as âncoras ficam fora do git, porque citam os livros. O log publicado traz só contagens. A regra é a mesma do eval principal. O servidor precisa de pelo menos 24 de 30 e de ganhar do <code>grep</code>. Como cada linha do livro é um parágrafo, o <code>grep</code> também rodou com janela de 15 linhas. A suspeita de que a janela de 60 linhas o prejudicava não se confirmou. Ele subiu de 13 para 14.</p>
     <figure>
       <div class="fig">
-        <h4>Recall@5 nos livros, por tipo de pergunta</h4>
-        <p class="sub">15 perguntas por grupo. A cor identifica o método e é a mesma nos gráficos dos livros.</p>
+        <div class="fig-head"><h4>Recall@5 nos livros, por tipo de pergunta</h4><span class="stamp drop">DROP · 17/30</span></div>
+        <p class="sub">15 perguntas por grupo. A cor identifica o método e é a mesma nos gráficos dos livros. O veredito vale para o total de 30, não para cada grupo.</p>
         <div class="chart" data-chart="books1"></div>
         <details class="tbl"><summary>Ver tabela</summary>
           <div class="tw"><table>
             <thead><tr><th>Método</th><th class="n">Termo exato /15</th><th class="n">Conceitual /15</th><th class="n">Total /30</th><th class="n">Latência mediana</th></tr></thead>
             <tbody>
+              <tr><td><b>RAG (gemma + RRF)</b></td><td class="n">12</td><td class="n">5</td><td class="n"><b>17 (57%)</b></td><td class="n">77 a 97 ms</td></tr>
               <tr><td>vetor só</td><td class="n">10</td><td class="n"><b>7</b></td><td class="n">17 (57%)</td><td class="n">não medida</td></tr>
               <tr><td>BM25 só</td><td class="n"><b>14</b></td><td class="n">1</td><td class="n">15 (50%)</td><td class="n">não medida</td></tr>
-              <tr><td><b>RRF (servidor)</b></td><td class="n">12</td><td class="n">5</td><td class="n"><b>17 (57%)</b></td><td class="n">77 a 97 ms</td></tr>
               <tr><td><code>grep</code>, janela de 60 linhas</td><td class="n">13</td><td class="n">0</td><td class="n">13 (43%)</td><td class="n">972 ms</td></tr>
               <tr><td><code>grep</code>, janela de 15 linhas</td><td class="n"><b>14</b></td><td class="n">0</td><td class="n">14 (47%)</td><td class="n">1.037 ms</td></tr>
             </tbody>
@@ -625,14 +590,16 @@ bench/        benchmark .md vs HTML vs PNG</code></pre></div>
         </details>
       </div>
     </figure>
-    <p><span class="tag drop">DROP</span> A busca do servidor acerta 17 de 30 (57%, intervalo de confiança de 95% de 39% a 73%), abaixo dos 80%. Ela ganha do <code>grep</code> (13 com 60 linhas, 14 com 15 linhas), mas a regra exige as duas condições.</p>
+    <p>A busca do servidor acerta 17 de 30 (57%, intervalo de confiança de 95% de 39% a 73%), abaixo dos 80%. Ela ganha do <code>grep</code> (13 com 60 linhas, 14 com 15 linhas), mas a regra exige as duas condições.</p>
     <ul class="tight">
       <li><b>Todo o ganho do RAG sobre o grep vem das perguntas conceituais</b>, 5 a 0. Com o termo exato na pergunta, o BM25 só e o <code>grep</code> de 15 linhas acertam 14 de 15.</li>
       <li><b>A fusão parece ficar abaixo da melhor metade em cada grupo, mas é ruído.</b> Par a par, são 3 perguntas contra 1 no conceitual e 2 contra 0 no termo exato. No total das 30, a fusão empata com o vetor só em 17.</li>
       <li><b>Perguntas conceituais em português sobre texto em inglês são difíceis para todos.</b> O melhor método acerta 7 de 15.</li>
     </ul>
+  </section>
 
-    <h3 style="margin-top:34px">Eval dos livros, versão 2, com vários autores</h3>
+  <section class="sec" id="livros-v2">
+    <h3>Eval dos livros, versão 2, com vários autores</h3>
     <p>A versão 1 tinha um autor só para as 30 perguntas, e ele também classificou cada uma como exata ou conceitual. A versão 2 junta perguntas de três autores, validadas por uma ferramenta (<code>eval/questions_tool.py</code>) que confere o gabarito contra o corpus. Perguntas com gabarito inválido são recusadas. O conjunto foi congelado por <code>sha256</code>, e o índice de 1.301 chunks é o mesmo da versão 1.</p>
     <div class="tw"><table>
       <caption>Quem rodou e quem não rodou. Fonte: log de 2026-12-06 (v2).</caption>
@@ -648,12 +615,12 @@ bench/        benchmark .md vs HTML vs PNG</code></pre></div>
 
     <figure>
       <div class="fig">
-        <h4>Recall@5 por autor</h4>
-        <p class="sub">O n de cada autor aparece à direita do nome. Com 10 a 11 perguntas, uma pergunta vale de 9 a 10 pontos.</p>
+        <div class="fig-head"><h4>Recall@5 por autor</h4><span class="stamp drop inf">DROP inferido · 31/51</span></div>
+        <p class="sub">O n de cada autor aparece ao lado do nome. Com 10 a 11 perguntas, uma pergunta vale de 9 a 10 pontos. O log da v2 não traz veredito; a regra foi aplicada por esta página.</p>
         <div class="chart" data-chart="books2a"></div>
         <details class="tbl"><summary>Ver tabela</summary>
           <div class="tw"><table>
-            <thead><tr><th>Autor</th><th class="n">n</th><th class="n">RRF</th><th class="n">grep</th><th class="n">vetor só</th><th class="n">BM25 só</th></tr></thead>
+            <thead><tr><th>Autor</th><th class="n">n</th><th class="n">RAG (gemma + RRF)</th><th class="n">grep</th><th class="n">vetor só</th><th class="n">BM25 só</th></tr></thead>
             <tbody>
               <tr><td>Claude</td><td class="n">30</td><td class="n">17/30 (57%)</td><td class="n">13/30 (43%)</td><td class="n">17/30 (57%)</td><td class="n">15/30 (50%)</td></tr>
               <tr><td>Gemini</td><td class="n">11</td><td class="n">7/11 (64%)</td><td class="n">5/11 (45%)</td><td class="n">8/11 (73%)</td><td class="n">5/11 (45%)</td></tr>
@@ -672,7 +639,7 @@ bench/        benchmark .md vs HTML vs PNG</code></pre></div>
         <div class="chart" data-chart="books2b"></div>
         <details class="tbl"><summary>Ver tabela</summary>
           <div class="tw"><table>
-            <thead><tr><th>Tipo</th><th class="n">n</th><th class="n">RRF</th><th class="n">grep</th><th class="n">vetor só</th><th class="n">BM25 só</th></tr></thead>
+            <thead><tr><th>Tipo</th><th class="n">n</th><th class="n">RAG (gemma + RRF)</th><th class="n">grep</th><th class="n">vetor só</th><th class="n">BM25 só</th></tr></thead>
             <tbody>
               <tr><td>Termo exato</td><td class="n">25</td><td class="n">21</td><td class="n">21</td><td class="n">19</td><td class="n">24</td></tr>
               <tr><td>Conceitual</td><td class="n">26</td><td class="n">10</td><td class="n">0</td><td class="n">13</td><td class="n">1</td></tr>
@@ -682,7 +649,7 @@ bench/        benchmark .md vs HTML vs PNG</code></pre></div>
       </div>
     </figure>
     <ul class="tight">
-      <li><b>O padrão da versão 1 se repete.</b> O RRF fica acima do <code>grep</code> nos três autores (57% contra 43%, 64% contra 45%, 70% contra 30%). Pareado: 18 acertos em comum, 13 só do RAG, 3 só do <code>grep</code>, 17 de nenhum.</li>
+      <li><b>O padrão da versão 1 se repete.</b> O RAG fica acima do <code>grep</code> nos três autores (57% contra 43%, 64% contra 45%, 70% contra 30%). Pareado: 18 acertos em comum, 13 só do RAG, 3 só do <code>grep</code>, 17 de nenhum.</li>
       <li><b>O ganho continua todo no conceitual.</b> Com termo exato, RAG e <code>grep</code> empatam em 21/25 e o BM25 só chega a 24/25. No conceitual, o RAG faz 10/26 e o <code>grep</code> faz 0/26.</li>
       <li><b>A checagem de viés passou.</b> A diferença do recall fundido entre autores é de 13 pontos (57% a 70%), abaixo da barra de 20 pontos, e nenhum autor foi sinalizado.</li>
       <li><b>O recall total, 61%, continua abaixo dos 80%.</b> Pela regra dos outros corpora, o veredito segue sendo DROP. Essa aplicação da regra é inferência desta página, o log não traz veredito.</li>
@@ -694,12 +661,12 @@ bench/        benchmark .md vs HTML vs PNG</code></pre></div>
 
   <section class="sec" id="tokens">
     <h3>Custo de leitura do <code>.md</code>, do HTML e do PNG</h3>
-    <p>A pergunta é se um agente gasta menos tokens lendo um snapshot PNG de um HTML com gráficos do que lendo o <code>.md</code>, com a mesma acurácia. A regra fixada antes de rodar só adota outro formato com 30% ou mais de economia e a mesma acurácia.</p>
+    <p>A pergunta é se um agente gasta menos tokens lendo um snapshot PNG de um HTML com gráficos do que lendo o <code>.md</code>, com a mesma acurácia. A regra fixada antes de rodar só adota outro formato com 30% ou mais de economia e a mesma acurácia, ou seja, com custo de no máximo 0,70× o do <code>.md</code>.</p>
     <p>A montagem usa três fixtures congeladas (<code>HANDOFF.md</code> de 1,3 KB, <code>KNOWLEDGE_GRAPH.md</code> de 6,3 KB e <code>REPO_MAP.md</code> de 36 KB), quatro braços (<code>.md</code>, HTML-fonte, PNG 1280×800 e PNG 1920×1080) e 10 perguntas de resposta exata por fixture. Foram 78 chamadas válidas, 0 erros, com Sonnet e Opus, N=3. A métrica é o contexto da última iteração menos uma chamada de controle que lê um arquivo de 1 linha (cerca de 36,8 mil tokens fixos).</p>
     <figure>
       <div class="fig">
-        <h4>Tokens para ler o conteúdo, relativos ao <code>.md</code></h4>
-        <p class="sub">A linha tracejada em 1,0 é o custo do <code>.md</code>. Barra mais curta que a linha custa menos. A acurácia foi 30/30 em todos os braços.</p>
+        <div class="fig-head"><h4>Tokens para ler o conteúdo, relativos ao <code>.md</code></h4><span class="stamp keep">KEEP .md</span></div>
+        <p class="sub">A linha tracejada em 1,0 é o custo do <code>.md</code>. A linha cheia em 0,70 é a regra: só uma barra à esquerda dela trocaria o formato. A acurácia foi 30/30 em todos os braços.</p>
         <div class="chart" data-chart="tokens"></div>
         <details class="tbl"><summary>Ver tabela</summary>
           <div class="tw"><table>
@@ -735,31 +702,8 @@ bench/        benchmark .md vs HTML vs PNG</code></pre></div>
   </section>
 
   <section class="sec" id="limites">
-    <h3>O que foi provado e o que não foi</h3>
-    <p>Com 15 perguntas por corpus, uma pergunta vale 6,7 pontos, e o intervalo de confiança de Wilson tem cerca de ±20 pontos. Diferenças de 1 pergunta são ruído.</p>
-    <div class="grid2">
-      <div class="card good">
-        <h4>O que as medições sustentam</h4>
-        <ul class="tight">
-          <li>Em transcripts, o RAG acerta 14/15 contra 10/15 do <code>grep</code> no mesmo snapshot, com 4 perguntas só do RAG e 0 só do <code>grep</code>. É uma diferença de 4 perguntas em 15, a maior do eval principal, mas ainda perto do piso de ruído.</li>
-          <li>O embeddinggemma + RRF supera o MiniLM + RRF, de 30 para 36 em 45 no mesmo snapshot (37 no HEAD), e passa pela regra de decisão escrita antes.</li>
-          <li>Todo o ganho do RAG sobre o <code>grep</code> nos livros está nas perguntas conceituais, com 5 a 0 na versão 1 e 10 a 0 na versão 2.</li>
-          <li>Reescrever a busca com identificadores leva repos de 6 para 13.</li>
-          <li>Nos arquivos pequenos, o <code>.md</code> é o formato mais barato, com acurácia 30/30.</li>
-        </ul>
-      </div>
-      <div class="card bad">
-        <h4>O que continua sem prova</h4>
-        <ul class="tight">
-          <li><b>"Vetor só" melhor que RRF.</b> 40 contra 37 no eval principal e 32 contra 31 nos livros v2. Foi a melhor de 36 combinações, vista depois dos dados.</li>
-          <li><b>RAG melhor que o grep em repos.</b> 9 contra 8 é uma pergunta.</li>
-          <li><b>Livros acima de 80%.</b> Ficou em 57% na v1 e 61% na v2.</li>
-          <li><b>Qualidade da resposta final do agente.</b> O recall@5 mede se o trecho certo aparece no top-5, não se o agente responde certo.</li>
-          <li><b>Resultados em outros corpora.</b> Os corpora de docs, repos e transcripts são privados, e o eval não se reproduz sem trocar os corpora e reescrever as perguntas.</li>
-        </ul>
-      </div>
-    </div>
-    <h4>Limites do desenho do eval</h4>
+    <h3>Limites do desenho do eval</h3>
+    <p>O que fica sem prova, além da <a href="#provado">lista do topo</a>, vem destes limites.</p>
     <ul class="tight">
       <li><b>n=15 por corpus.</b> Uma pergunta vale 6,7 pontos. Nos livros v1, com 30 perguntas, vale 3,3. Na v2, com 10 a 11 por autor externo, vale 9 a 10.</li>
       <li><b>Perguntas escritas por quem conhece o corpus.</b> Elas podem favorecer termos que o autor lembra. Na v2, os autores são modelos de linguagem, e um deles escreveu as 30 da v1.</li>
@@ -772,19 +716,6 @@ bench/        benchmark .md vs HTML vs PNG</code></pre></div>
       <li><b>O corpus <code>docs</code> inclui a pasta <code>docs/</code> do próprio repositório.</b> Cada documento novo muda o corpus e, pelo IDF global, também o BM25 dos outros corpora. Compare sempre rodadas do mesmo snapshot.</li>
     </ul>
   </section>
-
-  <section class="sec" id="historico">
-    <h3>Histórico</h3>
-    <p>O repositório tem uma branch só, <code>main</code>. Os experimentos descartados ficam preservados em tags.</p>
-    <div class="tw"><table>
-      <thead><tr><th>Ref</th><th>Conteúdo</th></tr></thead>
-      <tbody>
-        <tr><td><code>main</code></td><td>Servidor com embeddinggemma, eval, benchmark de formatos, experimento de embeddings e docs.</td></tr>
-        <tr><td>tag <code>archive/exp-graphrag</code></td><td>Experimento GraphRAG (descartado).</td></tr>
-        <tr><td>tag <code>archive/exp-langgraph</code></td><td>Experimento LangGraph (descartado). Adiciona o grupo de dependências <code>exp</code>.</td></tr>
-      </tbody>
-    </table></div>
-  </section>
 </div>
 
 </div>
@@ -792,7 +723,7 @@ bench/        benchmark .md vs HTML vs PNG</code></pre></div>
 
 <footer>
   <div class="wrap">
-    <p>Todos os números vêm do <code>README.md</code> e dos <code>eval/results/*.log</code> na branch <code>main</code> do repositório <a href="https://github.com/03s9/rag-mcp" rel="noopener">03s9/rag-mcp</a>, no commit <code>9bae200</code>. Os números derivados, como percentuais, vêm de divisões simples das contagens publicadas. Página estática, sem rastreadores e sem dependências externas.</p>
+    <p>Todos os números vêm do <code>README.md</code> e dos <code>eval/results/*.log</code> na branch <code>main</code> do repositório do rag-mcp, que é privado, no commit <code>9bae200</code>. Os números derivados, como percentuais, vêm de divisões simples das contagens publicadas. Página estática, sem rastreadores e sem dependências externas.</p>
     <p>Gerada em 2026-12-07.</p>
   </div>
 </footer>
@@ -813,15 +744,6 @@ bench/        benchmark .md vs HTML vs PNG</code></pre></div>
   mq.addEventListener&&mq.addEventListener("change",paint);
   paint();
 
-  /* botoes de copiar */
-  document.querySelectorAll(".code .copy").forEach(function(b){
-    b.addEventListener("click",function(){
-      var t=b.parentNode.querySelector("pre").innerText.replace(/\n$/,"");
-      var done=function(){var o=b.textContent;b.textContent="Copiado";setTimeout(function(){b.textContent=o;},1400);};
-      if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(t).then(done,function(){});}
-    });
-  });
-
   /* navegacao: marca a secao atual */
   var links=[].slice.call(document.querySelectorAll(".nav li a"));
   var targets=links.map(function(a){return document.querySelector(a.getAttribute("href"));});
@@ -834,23 +756,23 @@ bench/        benchmark .md vs HTML vs PNG</code></pre></div>
 
   /* graficos */
   var SER={
-    rrf:{n:"RRF (servidor)",c:"var(--s1)"},
+    rrf:{n:"RAG (gemma + RRF)",c:"var(--s1)"},
     grep:{n:"grep",c:"var(--s2)"},
     vec:{n:"vetor só",c:"var(--s3)"},
     bm25:{n:"BM25 só",c:"var(--s4)"},
-    grep15:{n:"grep, 15 linhas",c:"var(--s5)"},
+    grep15:{n:"grep, janela de 15 linhas",c:"var(--s5)"},
     h:{n:"HTML-fonte",c:"var(--s1)"},
     p1:{n:"PNG 1280",c:"var(--s2)"},
     p2:{n:"PNG 1920",c:"var(--s3)"}
   };
   /* v = acertos, n = total do grupo */
   var CH={
-    corpus:{unit:"hits",ticks:[0,5,10,15],max:15,
-      series:[{k:"rrf",n:"gemma + RRF"},{k:"grep",n:"grep, janela de 60"}],
-      groups:[{t:"docs",n:15,v:[14,15]},{t:"repos",n:15,v:[9,8]},{t:"transcripts",n:15,v:[14,10]}]},
+    ledger:{unit:"pct",ticks:[0,50,80,100],max:100,
+      series:[{k:"rrf"},{k:"grep",n:"grep, janela de 60 linhas"}],
+      groups:[{t:"transcripts",n:15,v:[14,10],s:"keep",sub:"eval principal"},{t:"docs",n:15,v:[14,15],s:"drop",sub:"o grep ganha"},{t:"repos",n:15,v:[9,8],s:"drop",sub:"abaixo de 80%"},{t:"livros, v1",n:30,v:[17,13],s:"drop",sub:"eval dos livros, abaixo de 80%"},{t:"livros, v2",n:51,v:[31,21],s:"inf",sub:"3 autores, veredito inferido"}]},
     books1:{unit:"hits",ticks:[0,5,10,15],max:15,
-      series:[{k:"vec"},{k:"bm25"},{k:"rrf"},{k:"grep",n:"grep, 60 linhas"},{k:"grep15"}],
-      groups:[{t:"Termo exato",n:15,v:[10,14,12,13,14]},{t:"Conceitual",n:15,v:[7,1,5,0,0]}]},
+      series:[{k:"rrf"},{k:"vec"},{k:"bm25"},{k:"grep",n:"grep, janela de 60 linhas"},{k:"grep15"}],
+      groups:[{t:"Termo exato",n:15,v:[12,10,14,13,14]},{t:"Conceitual",n:15,v:[5,7,1,0,0]}]},
     books2a:{unit:"pct",ticks:[0,50,100],max:100,
       series:[{k:"rrf"},{k:"grep"},{k:"vec"},{k:"bm25"}],
       groups:[{t:"Claude (as 30 da v1)",n:30,v:[17,13,17,15]},{t:"Gemini",n:11,v:[7,5,8,5]},{t:"Claude novo",n:10,v:[7,3,7,5]},{t:"Todos",n:51,v:[31,21,32,25]}]},
@@ -906,7 +828,7 @@ bench/        benchmark .md vs HTML vs PNG</code></pre></div>
     axis(host,cfg.ticks,cfg.max,cfg.unit);
   }
   function renderAbord(host){
-    var rows=[["MiniLM + RRF",30,"substituído"],["grep + janela",33,"baseline"],["BM25 só",34,"ablação"],["embeddinggemma + RRF",37,"em produção",1],["embeddinggemma, vetor só",40,"hipótese"],["reescrita + RRF (MiniLM)",38,"recomendação na tool"],["LangGraph (MiniLM)",43,"descartado"]];
+    var rows=[["MiniLM + RRF",30,"substituído"],["grep + janela",33,"baseline"],["BM25 só",34,"ablação"],["RAG (gemma + RRF)",37,"em produção",1],["embeddinggemma, vetor só",40,"hipótese"],["reescrita + RRF (MiniLM)",38,"recomendação na tool"],["LangGraph (MiniLM)",43,"descartado"]];
     var w=el("div","grp");
     rows.forEach(function(r){
       var c=r[3]?"var(--s1)":"var(--bar-muted)";
