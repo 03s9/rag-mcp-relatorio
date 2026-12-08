@@ -13,7 +13,6 @@
 <link rel="canonical" href="https://03s9.github.io/rag-mcp-relatorio/">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%2315181d'/%3E%3Crect x='6' y='17' width='5' height='9' fill='%23fff'/%3E%3Crect x='14' y='8' width='5' height='18' fill='%23fff'/%3E%3Crect x='22' y='13' width='5' height='13' fill='%23fff'/%3E%3Cpath d='M3 11h26' stroke='%23ff7b72' stroke-width='2'/%3E%3C/svg%3E">
 <meta name="color-scheme" content="light dark">
-<noscript><style>.chart,details.tbl>summary{display:none}</style></noscript>
 <style>
 :root{
   color-scheme: light;
@@ -68,7 +67,7 @@ code{font-size:.86em;background:var(--code-bg);padding:.1em .34em;border-radius:
 h1,h2,h3,h4{text-wrap:balance}
 .anchor{margin-left:.35em;color:var(--ink-3);text-decoration:none;font-weight:400;opacity:0}
 h2:hover>.anchor,h3:hover>.anchor,.anchor:focus-visible{opacity:1}
-@media (hover:none){.anchor{opacity:.5}}
+@media (hover:none){.anchor{opacity:1}}
 p,li,dd{text-wrap:pretty}
 
 /* nav */
@@ -119,7 +118,7 @@ ul.tight li,ol.tight li{margin-bottom:7px}
 ul.tight li::marker{color:var(--ink-3)}
 .note{background:var(--sheet-2);border:1px solid var(--line);padding:12px 14px;font-size:15px;max-width:62ch;margin:0 0 16px}
 .note.warn{background:var(--warn-soft);border-color:color-mix(in srgb,var(--warn) 45%,var(--line))}
-.grid2{display:grid;grid-template-columns:1fr 1fr;gap:20px;margin:0 0 18px}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:20px;margin:0 0 18px;align-items:start}
 .card{background:var(--sheet);border:1px solid var(--line);padding:18px 20px}
 .card h4{margin:0 0 8px}
 .card p:last-child,.card ul:last-child{margin-bottom:0}
@@ -737,7 +736,7 @@ bench/        benchmark .md vs HTML vs PNG</code></pre></div>
     <h3>Limites do desenho do eval</h3>
     <p>O que fica sem prova, além da <a href="#provado">lista do topo</a>, vem destes limites.</p>
     <ul class="tight">
-      <li><b>n=15 por corpus.</b> Nos livros v1, com 30 perguntas, vale 3,3. Na v2, com 10 a 11 por autor externo, vale 9 a 10.</li>
+      <li><b>n=15 por corpus.</b> Nos livros v1, com 30 perguntas, uma pergunta vale 3,3 pontos. Na v2, com 10 a 11 por autor externo, vale 9 a 10.</li>
       <li><b>Perguntas escritas por quem conhece o corpus.</b> Elas podem favorecer termos que o autor lembra. Na v2, os autores são modelos de linguagem, e um deles escreveu as 30 da v1.</li>
       <li><b>Drift do gabarito em repos.</b> Na rodada de 2026-12-05, 13 intervalos de repos foram realocados pela âncora e 1 ficou obsoleto. Todas as colunas da tabela por corpus, exceto RAG no HEAD, usam o mesmo snapshot, então a comparação entre elas vale.</li>
       <li><b>Tempos de uma rodada</b>, numa máquina com load average de 8 a 26. Use como ordem de grandeza. Nos livros, o RAG deu 77 ms na primeira rodada e 97 ms na segunda.</li>
