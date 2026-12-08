@@ -151,6 +151,7 @@ caption{caption-side:bottom;text-align:left;padding:8px 12px;font-size:13px;colo
 .tag{display:inline-block;font:600 11.5px var(--mono);padding:1px 6px;border-radius:2px;white-space:nowrap;border:1px solid var(--line-strong);color:var(--ink-2)}
 .tag.prod{background:var(--accent-soft);color:var(--ink);border-color:color-mix(in srgb,var(--accent) 50%,transparent)}
 
+td.vd{white-space:nowrap}
 /* figures + charts */
 figure{margin:0 0 20px}
 .fig{background:var(--sheet);border:1px solid var(--line);padding:20px 22px 14px}
@@ -243,6 +244,8 @@ footer p{max-width:72ch}
 }
 @media print{.nav,.theme{display:none}body{background:#fff}}
 </style>
+  .tw.stack td.n{text-align:left}
+  .tw.stack td[data-label]::before{content:attr(data-label) ": ";color:var(--ink-3)}
 <body>
 <a class="skip" href="#main">Pular para o conteúdo</a>
 
@@ -281,13 +284,13 @@ footer p{max-width:72ch}
       <div class="chart" aria-hidden="true" data-chart="ledger"></div>
       <details class="tbl"><summary>Ver tabela<span class="sr"> com os mesmos dados do gráfico</span></summary>
         <div class="tw"><table>
-          <thead><tr><th>Corpus</th><th>Veredito</th><th class="n">RAG (gemma + RRF)</th><th class="n">grep</th><th>Escopo</th></tr></thead>
+          <thead><tr><th>Corpus</th><th class="n">RAG (gemma + RRF)</th><th class="n">grep</th><th>Veredito</th><th>Escopo</th></tr></thead>
           <tbody>
-            <tr><td>transcripts</td><td><span class="stamp keep">KEEP</span></td><td class="n">14/15</td><td class="n">10/15</td><td>eval principal</td></tr>
-            <tr><td>docs</td><td><span class="stamp drop">DROP</span> o grep ganha</td><td class="n">14/15</td><td class="n">15/15</td><td>eval principal</td></tr>
-            <tr><td>repos</td><td><span class="stamp drop">DROP</span> abaixo de 80%</td><td class="n">9/15</td><td class="n">8/15</td><td>eval principal</td></tr>
-            <tr><td>livros, v1</td><td><span class="stamp drop">DROP</span> abaixo de 80%</td><td class="n">17/30</td><td class="n">13/30</td><td>eval dos livros, 30 perguntas</td></tr>
-            <tr><td>livros, v2</td><td><span class="stamp drop inf">DROP</span> inferido</td><td class="n">31/51</td><td class="n">21/51</td><td>51 perguntas de 3 autores. O log não traz veredito; a regra foi aplicada por esta página.</td></tr>
+            <tr><td>transcripts</td><td class="n">14/15</td><td class="n">10/15</td><td class="vd"><span class="stamp keep">KEEP</span></td><td>eval principal</td></tr>
+            <tr><td>docs</td><td class="n">14/15</td><td class="n">15/15</td><td class="vd"><span class="stamp drop">DROP</span> o grep ganha</td><td>eval principal</td></tr>
+            <tr><td>repos</td><td class="n">8/15</td><td class="n">8/15</td><td class="vd"><span class="stamp drop">DROP</span> abaixo de 80%</td><td>eval principal</td></tr>
+            <tr><td>livros, v1</td><td class="n">17/30</td><td class="n">13/30</td><td class="vd"><span class="stamp drop">DROP</span> abaixo de 80%</td><td>eval dos livros, 30 perguntas</td></tr>
+            <tr><td>livros, v2</td><td class="n">31/51</td><td class="n">21/51</td><td class="vd"><span class="stamp drop inf">DROP</span> inferido</td><td>51 perguntas de 3 autores. O log não traz veredito; a regra foi aplicada por esta página.</td></tr>
           </tbody>
         </table></div>
       </details>
@@ -490,12 +493,12 @@ bench/        benchmark .md vs HTML vs PNG</code></pre></div>
     <h3>Resultado por corpus</h3>
     <p>Todas as colunas exceto RAG no HEAD usam o mesmo snapshot do corpus, antes do merge do PR #1. A coluna RAG no HEAD é a árvore atual da <code>main</code>, em que <code>docs/experimento-embeddings.md</code> entrou no corpus <code>docs</code> (de 170 para 180 chunks). Em negrito, quem vence entre RAG e <code>grep</code> na linha, a comparação da regra. Empate fica sem negrito.</p>
     <div class="tw"><table>
-      <thead><tr><th>Corpus</th><th>Veredito</th><th class="n">MiniLM (antes)</th><th class="n">RAG (gemma + RRF)</th><th class="n">BM25 só</th><th class="n">grep</th><th class="n">RAG no HEAD</th></tr></thead>
+      <thead><tr><th>Corpus</th><th class="n">RAG (gemma + RRF)</th><th class="n">grep</th><th>Veredito</th><th class="n">BM25 só</th><th class="n">MiniLM (antes)</th><th class="n">RAG no HEAD</th></tr></thead>
       <tbody>
-        <tr><td>docs</td><td><span class="stamp drop">DROP</span> o grep ganha</td><td class="n">11/15</td><td class="n"><b>14/15 (93%)</b></td><td class="n">12/15</td><td class="n">15/15</td><td class="n">14/15</td></tr>
-        <tr><td>repos</td><td><span class="stamp drop">DROP</span> abaixo de 80%</td><td class="n">6/15</td><td class="n"><b>8/15 (53%)</b></td><td class="n">8/15</td><td class="n">8/15</td><td class="n">9/15 (60%)</td></tr>
-        <tr><td>transcripts</td><td><span class="stamp keep">KEEP</span></td><td class="n">13/15</td><td class="n"><b>14/15 (93%)</b></td><td class="n">14/15</td><td class="n">10/15</td><td class="n">14/15</td></tr>
-        <tr><td><b>total</b></td><td></td><td class="n">30/45</td><td class="n"><b>36/45</b></td><td class="n">34/45</td><td class="n">33/45</td><td class="n">37/45</td></tr>
+        <tr><td>docs</td><td class="n">14/15 (93%)</td><td class="n"><b>15/15</b></td><td class="vd"><span class="stamp drop">DROP</span> o grep ganha</td><td class="n">12/15</td><td class="n">11/15</td><td class="n">14/15</td></tr>
+        <tr><td>repos</td><td class="n">8/15 (53%)</td><td class="n">8/15</td><td class="vd"><span class="stamp drop">DROP</span> abaixo de 80%</td><td class="n">8/15</td><td class="n">6/15</td><td class="n">9/15 (60%)</td></tr>
+        <tr><td>transcripts</td><td class="n"><b>14/15 (93%)</b></td><td class="n">10/15</td><td class="vd"><span class="stamp keep">KEEP</span></td><td class="n">14/15</td><td class="n">13/15</td><td class="n">14/15</td></tr>
+        <tr><td><b>total</b></td><td class="n"><b>36/45</b></td><td class="n">33/45</td><td></td><td class="n">34/45</td><td class="n">30/45</td><td class="n">37/45</td></tr>
       </tbody>
     </table></div>
     <ul class="tight">
@@ -638,10 +641,10 @@ bench/        benchmark .md vs HTML vs PNG</code></pre></div>
       <caption>Quem rodou e quem não rodou. Fonte: log de 2026-12-06 (v2).</caption>
       <thead><tr><th>Autor</th><th class="n">Perguntas</th><th>Situação</th></tr></thead>
       <tbody>
-        <tr><td>Claude</td><td class="n">30</td><td>É o conjunto da versão 1.</td></tr>
-        <tr><td>Gemini</td><td class="n">11</td><td>11 válidas de 11 devolvidas. A saída foi truncada e a 12ª se perdeu.</td></tr>
-        <tr><td>Claude novo (<code>fresh-claude</code>)</td><td class="n">10</td><td>10 de 12. Duas caíram nas checagens de gabarito.</td></tr>
-        <tr><td>Grok</td><td class="n">0</td><td>Não rodou. A delegação estourou 300 s, duas vezes.</td></tr>
+        <tr><td>Claude</td><td class="n" data-label="Perguntas">30</td><td>É o conjunto da versão 1.</td></tr>
+        <tr><td>Gemini</td><td class="n" data-label="Perguntas">11</td><td>11 válidas de 11 devolvidas. A saída foi truncada e a 12ª se perdeu.</td></tr>
+        <tr><td>Claude novo (<code>fresh-claude</code>)</td><td class="n" data-label="Perguntas">10</td><td>10 de 12. Duas caíram nas checagens de gabarito.</td></tr>
+        <tr><td>Grok</td><td class="n" data-label="Perguntas">0</td><td>Não rodou. A delegação estourou 300 s, duas vezes.</td></tr>
       </tbody>
     </table></div>
     <div class="note warn">O conjunto final tem <b>51 perguntas e 3 autores</b>, não as 60 e 4 planejadas. Os 30 do autor "Claude" são as mesmas perguntas da versão 1, então as duas versões não são independentes.</div>
