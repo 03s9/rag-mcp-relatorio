@@ -21,7 +21,7 @@
   --accent:#1d4ed8; --accent-soft:#e6edfc;
   --keep:#0f6b32; --keep-ink:#ffffff; --drop:#b42318;
   --warn:#8a5a00; --warn-soft:#fbf3e2;
-  --s1:#1d4ed8; --s2:#9a6700; --s3:#7c3aed; --s4:#0e7490; --s5:#b07a00;
+  --s1:#1d4ed8; --s2:#9a6700; --s3:#7c3aed; --s4:#0e7490;
   --f1:#3a4556; --f2:#5b6779; --f3:#7d899b; --bar-muted:#7d899b;
   --code-bg:#eef0f3; --sel:#cfdcfb;
   --mono: ui-monospace,"SF Mono","JetBrains Mono",Menlo,Consolas,"Liberation Mono",monospace;
@@ -35,7 +35,7 @@
     --accent:#6ea8ff; --accent-soft:#16233a;
     --keep:#3fb36b; --keep-ink:#08130c; --drop:#ff7b72;
     --warn:#e0a526; --warn-soft:#2a2210;
-    --s1:#6ea8ff; --s2:#e0a526; --s3:#b59bff; --s4:#4cc3dc; --s5:#f2c14e;
+    --s1:#6ea8ff; --s2:#e0a526; --s3:#b59bff; --s4:#4cc3dc;
     --f1:#c9d1dd; --f2:#9aa5b6; --f3:#6f7b8e; --bar-muted:#6f7b8e;
     --code-bg:#1f232a; --sel:#24406e;
   }
@@ -47,7 +47,7 @@
   --accent:#6ea8ff; --accent-soft:#16233a;
   --keep:#3fb36b; --keep-ink:#08130c; --drop:#ff7b72;
   --warn:#e0a526; --warn-soft:#2a2210;
-  --s1:#6ea8ff; --s2:#e0a526; --s3:#b59bff; --s4:#4cc3dc; --s5:#f2c14e;
+  --s1:#6ea8ff; --s2:#e0a526; --s3:#b59bff; --s4:#4cc3dc;
   --f1:#c9d1dd; --f2:#9aa5b6; --f3:#6f7b8e; --bar-muted:#6f7b8e;
   --code-bg:#1f232a; --sel:#24406e;
 }
@@ -163,7 +163,7 @@ figcaption{font-size:14px;color:var(--ink-3);margin-top:10px;max-width:70ch}
 .fig .sub{margin:0 0 14px;font-size:14px;color:var(--ink-3)}
 .legend{display:flex;flex-wrap:wrap;gap:6px 18px;list-style:none;margin:0 0 14px;padding:0;font-size:13.5px;color:var(--ink-2)}
 .legend li{display:inline-flex;align-items:center;gap:7px}
-.legend i{width:12px;height:12px;display:inline-block}
+.legend i{width:12px;height:12px;display:inline-block;background:var(--c)}
 .legend .rl{width:0;height:14px;border-left:2px solid var(--ink);background:none!important}
 .legend .dash{width:0;height:14px;border-left:2px dashed var(--ink-3);background:none!important}
 .grp{margin:0 0 16px;display:grid;grid-template-columns:var(--lw) minmax(0,1fr);column-gap:12px;row-gap:5px;position:relative}
@@ -182,9 +182,11 @@ figcaption{font-size:14px;color:var(--ink-3);margin-top:10px;max-width:70ch}
 .val{position:absolute;z-index:2;top:1px;background:var(--sheet);padding:0 4px;margin-left:-1px;left:calc(var(--f) * (100% - var(--pad)) + 6px);font:600 12.5px var(--mono);color:var(--ink);white-space:nowrap}
 .val small{font:400 11.5px var(--mono);color:var(--ink-3)}
 .refl{position:absolute;z-index:1;top:-3px;bottom:-3px;left:calc(var(--f) * (100% - var(--pad)));border-left:2px dashed var(--ink-3);pointer-events:none}
-.refl.lim{border-left:2px solid var(--ink)}
+.refl.lim{border-left:0;width:6px;margin-left:-2px;background:linear-gradient(to right,var(--sheet) 2px,var(--ink) 2px 4px,var(--sheet) 4px)}
+.bar.hollow,.legend i.hollow{background:transparent;box-shadow:inset 0 0 0 2px var(--c)}
 .refcell{grid-column:2;position:relative;pointer-events:none;--pad:84px}
 .axis{display:grid;grid-template-columns:var(--lw) minmax(0,1fr);column-gap:12px;margin-top:2px}
+.val.past{left:calc(var(--r) * (100% - var(--pad)) + 10px)}
 .axis .trk{height:18px}
 .axis .tick{position:absolute;top:2px;left:calc(var(--f) * (100% - var(--pad)));transform:translateX(-50%);font:11.5px var(--mono);color:var(--ink-3)}
 .axis .tick.r{color:var(--ink);font-weight:700}
@@ -242,10 +244,10 @@ footer p{max-width:72ch}
   .gloss{grid-template-columns:1fr;gap:2px}
   .gloss dd{margin-bottom:10px}
 }
-@media print{.nav,.theme{display:none}body{background:#fff}}
-</style>
   .tw.stack td.n{text-align:left}
   .tw.stack td[data-label]::before{content:attr(data-label) ": ";color:var(--ink-3)}
+@media print{.nav,.theme{display:none}body{background:#fff}}
+</style>
 <body>
 <a class="skip" href="#main">Pular para o conteúdo</a>
 
@@ -617,8 +619,6 @@ bench/        benchmark .md vs HTML vs PNG</code></pre></div>
             <thead><tr><th>Método</th><th class="n">Termo exato /15</th><th class="n">Conceitual /15</th><th class="n">Total /30</th><th class="n">Latência mediana</th></tr></thead>
             <tbody>
               <tr><td><b>RAG (gemma + RRF)</b></td><td class="n">12</td><td class="n">5</td><td class="n"><b>17 (57%)</b></td><td class="n">77 a 97 ms</td></tr>
-              <tr><td>vetor só</td><td class="n">10</td><td class="n"><b>7</b></td><td class="n">17 (57%)</td><td class="n">não medida</td></tr>
-              <tr><td>BM25 só</td><td class="n"><b>14</b></td><td class="n">1</td><td class="n">15 (50%)</td><td class="n">não medida</td></tr>
               <tr><td><code>grep</code>, janela de 60 linhas</td><td class="n">13</td><td class="n">0</td><td class="n">13 (43%)</td><td class="n">972 ms</td></tr>
               <tr><td><code>grep</code>, janela de 15 linhas</td><td class="n"><b>14</b></td><td class="n">0</td><td class="n">14 (47%)</td><td class="n">1.037 ms</td></tr>
             </tbody>
@@ -627,6 +627,8 @@ bench/        benchmark .md vs HTML vs PNG</code></pre></div>
       </div>
     </figure>
     <p>O RAG acerta 17 de 30 (57%, intervalo de confiança de 95% de 39% a 73%), abaixo dos 80%. Ela ganha do <code>grep</code> (13 com 60 linhas, 14 com 15 linhas), mas a regra exige as duas condições.</p>
+              <tr><td>vetor só</td><td class="n">10</td><td class="n"><b>7</b></td><td class="n">17 (57%)</td><td class="n">não medida</td></tr>
+              <tr><td>BM25 só</td><td class="n"><b>14</b></td><td class="n">1</td><td class="n">15 (50%)</td><td class="n">não medida</td></tr>
     <ul class="tight">
       <li><b>Todo o ganho do RAG sobre o grep vem das perguntas conceituais</b>, 5 a 0. Com o termo exato na pergunta, o BM25 só e o <code>grep</code> de 15 linhas acertam 14 de 15.</li>
       <li><b>A fusão parece ficar abaixo da melhor metade em cada grupo, mas é ruído.</b> Par a par, são 3 perguntas contra 1 no conceitual e 2 contra 0 no termo exato. No total das 30, a fusão empata com o vetor só em 17.</li>
@@ -801,7 +803,7 @@ bench/        benchmark .md vs HTML vs PNG</code></pre></div>
     grep:{n:"grep",c:"var(--s2)"},
     vec:{n:"vetor só",c:"var(--s3)"},
     bm25:{n:"BM25 só",c:"var(--s4)"},
-    grep15:{n:"grep, janela de 15 linhas",c:"var(--s5)"},
+    grep15:{n:"grep, janela de 15 linhas",c:"var(--s2)",hollow:1},
     h:{n:"HTML-fonte",c:"var(--f1)"},
     p1:{n:"PNG 1280",c:"var(--f2)"},
     p2:{n:"PNG 1920",c:"var(--f3)"}
@@ -812,8 +814,8 @@ bench/        benchmark .md vs HTML vs PNG</code></pre></div>
       series:[{k:"rrf"},{k:"grep"}],
       groups:[{t:"transcripts",n:15,v:[14,10],s:"keep",sub:"eval principal"},{t:"docs",n:15,v:[14,15],s:"drop",sub:"o grep ganha"},{t:"repos",n:15,v:[8,8],s:"drop",sub:"abaixo de 80%"},{t:"livros, v1",n:30,v:[17,13],s:"drop",sub:"eval dos livros, abaixo de 80%"},{t:"livros, v2",n:51,v:[31,21],s:"inf",sub:"3 autores, veredito inferido"}]},
     books1:{unit:"hits",ticks:[0,5,12,15],max:15,rule:0.8,
-      series:[{k:"rrf"},{k:"vec"},{k:"bm25"},{k:"grep",n:"grep, janela de 60 linhas"},{k:"grep15"}],
-      groups:[{t:"Termo exato",n:15,v:[12,10,14,13,14]},{t:"Conceitual",n:15,v:[5,7,1,0,0]}]},
+      series:[{k:"rrf"},{k:"grep",n:"grep, janela de 60 linhas"},{k:"grep15"},{k:"vec"},{k:"bm25"}],
+      groups:[{t:"Termo exato",n:15,v:[12,13,14,10,14]},{t:"Conceitual",n:15,v:[5,0,0,7,1]}]},
     books2a:{unit:"pct",ticks:[0,50,80],max:100,rule:0.8,
       series:[{k:"rrf"},{k:"grep"},{k:"vec"},{k:"bm25"}],
       groups:[{t:"Claude (as 30 da v1)",n:30,v:[17,13,17,15]},{t:"Gemini",n:11,v:[7,5,8,5]},{t:"Claude novo",n:10,v:[7,3,7,5]},{t:"Todos",n:51,v:[31,21,32,25]}]},
@@ -823,11 +825,11 @@ bench/        benchmark .md vs HTML vs PNG</code></pre></div>
   };
   function el(tag,cls,html){var e=document.createElement(tag);if(cls)e.className=cls;if(html!==undefined)e.innerHTML=html;return e;}
   function fmt(x){return String(x).replace(".",",");}
-  function bar(row,name,c,f,valHtml){
+  function bar(row,name,c,f,valHtml,hollow,rule){
     var r=el("div","row"),lb=el("div","lb",name);r.appendChild(lb);
     var rn=(+row.dataset.rn||1)+1;row.dataset.rn=rn;lb.style.gridRow=rn;lb.style.gridColumn=1;
-    var t=el("div","trk");t.style.setProperty("--f",f);t.style.gridRow=rn;t.style.gridColumn=2;
-    var b=el("div","bar");b.style.setProperty("--c",c);
+    var t=el("div","trk");t.style.setProperty("--f",f);if(rule)t.style.setProperty("--r",rule);t.style.gridRow=rn;t.style.gridColumn=2;
+    var b=el("div","bar"+(hollow?" hollow":""));b.style.setProperty("--c",c);
     var v=el("div","val",valHtml);
     t.appendChild(b);t.appendChild(v);r.appendChild(t);row.appendChild(r);
   }
@@ -838,7 +840,7 @@ bench/        benchmark .md vs HTML vs PNG</code></pre></div>
   }
   function legend(host,series,rule){
     var u=el("ul","legend");
-    series.forEach(function(s){var d=SER[s.k];var li=el("li");var i=el("i");i.style.background=d.c;li.appendChild(i);li.appendChild(document.createTextNode(s.n||d.n));u.appendChild(li);});
+    series.forEach(function(s){var d=SER[s.k];var li=el("li");var i=el("i",d.hollow?"hollow":"");i.style.setProperty("--c",d.c);li.appendChild(i);li.appendChild(document.createTextNode(s.n||d.n));u.appendChild(li);});
     if(rule){var li=el("li");li.appendChild(el("i","rl"));li.appendChild(document.createTextNode(rule));u.appendChild(li);}
     host.appendChild(u);
   }
@@ -860,7 +862,7 @@ bench/        benchmark .md vs HTML vs PNG</code></pre></div>
         var frac=cfg.unit==="pct"?v/g.n:v/cfg.max;
         var pct=Math.round(v/g.n*100);
         var val=cfg.unit==="pct"?v+"/"+g.n+" <small>"+pct+"%</small>":v+"/"+g.n;
-        bar(w,name,d.c,frac,val);
+        bar(w,name,d.c,frac,val,d.hollow,cfg.rule);
       });
       host.appendChild(w);
     });
@@ -883,7 +885,7 @@ bench/        benchmark .md vs HTML vs PNG</code></pre></div>
     data.forEach(function(g){
       var w=el("div","grp");w.appendChild(el("div","grp-t",g[0]));
       ruleLine(w,1/MAX,g[1].length,"");ruleLine(w,0.7/MAX,g[1].length,"lim");
-      g[1].forEach(function(v,i){var d=SER[series[i].k];bar(w,d.n,d.c,v/MAX,fmt(v.toFixed(2))+"\u00d7");});
+      g[1].forEach(function(v,i){var d=SER[series[i].k];bar(w,d.n,d.c,v/MAX,fmt(v.toFixed(2))+"\u00d7",0,0.7/MAX);});
       host.appendChild(w);
     });
     axis(host,[0,0.7,1,2,3,4],MAX,"x",0.7/MAX);
@@ -894,5 +896,15 @@ bench/        benchmark .md vs HTML vs PNG</code></pre></div>
   });
 })();
 </script>
+  function dodge(){
+    [].forEach.call(document.querySelectorAll(".grp"),function(g){
+      var l=g.querySelector(".refl.lim");if(!l)return;var lr=l.getBoundingClientRect();
+      [].forEach.call(g.querySelectorAll(".val"),function(v){
+        v.classList.remove("past");var r=v.getBoundingClientRect();
+        if(r.right>lr.left&&r.left<lr.right+4)v.classList.add("past");
+      });
+    });
+  }
+  dodge();window.addEventListener("resize",dodge);
 </body>
 </html>
