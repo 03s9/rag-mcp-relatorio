@@ -520,7 +520,7 @@ bench/        benchmark .md vs HTML vs PNG</code></pre></div>
         <tr><td>transcripts</td><td class="n">46 ms</td><td class="n">3.725 ms</td></tr>
       </tbody>
     </table></div>
-    <p>Indexar os três corpora do eval do zero (3.265 chunks, numa máquina de 14 cores) levou cerca de 10 minutos. Os registros trazem 541 s com pico de 6,1 GB de RAM, e 6,2 GB de pico com lote de 16 chunks; a fonte não reconcilia os dois picos. Os reindex seguintes só processam o que mudou.</p>
+    <p>Indexar os três corpora do eval do zero (3.265 chunks, numa máquina de 14 cores) levou cerca de 10 minutos. Os registros trazem 541 s com pico de 6,1 GB de RAM, e 6,2 GB de pico com lote de 16 chunks. Os reindex seguintes só processam o que mudou.</p>
   </section>
 
   <section class="sec" id="abordagens">
@@ -623,7 +623,7 @@ bench/        benchmark .md vs HTML vs PNG</code></pre></div>
         </details>
       </div>
     </figure>
-    <p>A busca do servidor acerta 17 de 30 (57%, intervalo de confiança de 95% de 39% a 73%), abaixo dos 80%. Ela ganha do <code>grep</code> (13 com 60 linhas, 14 com 15 linhas), mas a regra exige as duas condições.</p>
+    <p>O RAG acerta 17 de 30 (57%, intervalo de confiança de 95% de 39% a 73%), abaixo dos 80%. Ela ganha do <code>grep</code> (13 com 60 linhas, 14 com 15 linhas), mas a regra exige as duas condições.</p>
     <ul class="tight">
       <li><b>Todo o ganho do RAG sobre o grep vem das perguntas conceituais</b>, 5 a 0. Com o termo exato na pergunta, o BM25 só e o <code>grep</code> de 15 linhas acertam 14 de 15.</li>
       <li><b>A fusão parece ficar abaixo da melhor metade em cada grupo, mas é ruído.</b> Par a par, são 3 perguntas contra 1 no conceitual e 2 contra 0 no termo exato. No total das 30, a fusão empata com o vetor só em 17.</li>
@@ -741,7 +741,7 @@ bench/        benchmark .md vs HTML vs PNG</code></pre></div>
       <li><b>n=15 por corpus.</b> Uma pergunta vale 6,7 pontos. Nos livros v1, com 30 perguntas, vale 3,3. Na v2, com 10 a 11 por autor externo, vale 9 a 10.</li>
       <li><b>Perguntas escritas por quem conhece o corpus.</b> Elas podem favorecer termos que o autor lembra. Na v2, os autores são modelos de linguagem, e um deles escreveu as 30 da v1.</li>
       <li><b>Drift do gabarito em repos.</b> Na rodada de 2026-12-05, 13 intervalos de repos foram realocados pela âncora e 1 ficou obsoleto. Todas as colunas da tabela usam o mesmo snapshot, então a comparação entre elas vale.</li>
-      <li><b>Tempos de uma rodada</b>, numa máquina com load average de 8 a 26. Use como ordem de grandeza. Nos livros, o RRF deu 77 ms na primeira rodada e 97 ms na segunda.</li>
+      <li><b>Tempos de uma rodada</b>, numa máquina com load average de 8 a 26. Use como ordem de grandeza. Nos livros, o RAG deu 77 ms na primeira rodada e 97 ms na segunda.</li>
       <li><b>Best-of-N.</b> Nas tabelas de experimento, a melhor célula é viesada para cima. As decisões seguem as regras escritas antes, não a melhor célula.</li>
       <li><b>Livros e chunks grandes.</b> O chunk mediano tem cerca de 684 tokens, e 8% passam do corte de 2.048 (estimativa por caracteres). Com o tokenizer real, nenhum trecho do gabarito passa do corte. A diluição do trecho no chunk é a explicação provável das falhas do vetor, mas é inferência, não medida.</li>
       <li><b>Livros e trechos repetidos.</b> O trecho de uma pergunta aparece 5 vezes em dois livros, e outro aparece 2 vezes no mesmo livro. As duas perguntas acertam em todos os métodos, então os números não mudam.</li>
