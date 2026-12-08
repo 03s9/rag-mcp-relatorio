@@ -71,7 +71,7 @@ p,li,dd{text-wrap:pretty}
 .nav{position:sticky;top:0;z-index:50;background:color-mix(in srgb,var(--bg) 92%,transparent);backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
 .nav .wrap{display:flex;align-items:center;gap:16px;min-height:56px}
 .brand{font:700 15px var(--mono);color:var(--ink);text-decoration:none;white-space:nowrap;letter-spacing:-.01em}
-.nav ul{display:flex;gap:0;list-style:none;margin:0 0 0 auto;padding:0;overflow-x:auto;scrollbar-width:none}
+.nav ul{display:flex;gap:0;list-style:none;margin:0 0 0 auto;padding:0;overflow-x:auto;scrollbar-width:none;min-width:0;flex:0 1 auto}
 .nav ul::-webkit-scrollbar{display:none}
 .nav li a{display:flex;align-items:center;min-height:44px;padding:0 11px;color:var(--ink-2);text-decoration:none;font-size:14px;white-space:nowrap;border-bottom:2px solid transparent}
 .nav li a:hover{color:var(--ink)}
@@ -102,8 +102,7 @@ td .stamp{margin-right:6px}
 .part-head h2{margin:0 0 8px;font-size:clamp(28px,4vw,40px);line-height:1.1;letter-spacing:-.02em}
 .part-head p{margin:0;color:var(--ink-2);max-width:62ch}
 .toc{display:flex;flex-wrap:wrap;gap:0 4px;margin:14px 0 0;padding:0}
-.toc a{display:inline-flex;align-items:center;min-height:44px;padding:0 10px;margin-left:-10px;font-size:14px;color:var(--ink-2);text-decoration:none}
-.toc a+a{margin-left:0}
+.toc a{display:inline-flex;align-items:center;min-height:44px;padding:0 18px 0 0;font-size:14px;color:var(--ink-2);text-decoration:none}
 .toc a:hover{color:var(--ink);text-decoration:underline}
 section.sec{padding:48px 0 4px}
 .hero+section.sec>h2{font-size:clamp(24px,3vw,30px);line-height:1.15;margin:0 0 14px;letter-spacing:-.015em;padding-top:16px;border-top:1px solid var(--ink)}
@@ -134,7 +133,12 @@ ul.tight li::marker{color:var(--ink-3)}
 .code pre{margin:0;padding:14px 16px;overflow-x:auto;font-size:13px;line-height:1.6;tab-size:2}
 
 /* tables */
-.tw{overflow-x:auto;margin:0 0 18px;border-top:2px solid var(--ink);border-bottom:1px solid var(--ink);background:var(--sheet);-webkit-overflow-scrolling:touch}
+.tw{overflow-x:auto;margin:0 0 18px;border-top:2px solid var(--ink);border-bottom:1px solid var(--ink);-webkit-overflow-scrolling:touch;
+  background:linear-gradient(to right,var(--sheet) 30%,transparent) left center/40px 100% no-repeat local,
+    linear-gradient(to left,var(--sheet) 30%,transparent) right center/40px 100% no-repeat local,
+    linear-gradient(to right,color-mix(in srgb,var(--ink) 22%,transparent),transparent) left center/12px 100% no-repeat scroll,
+    linear-gradient(to left,color-mix(in srgb,var(--ink) 22%,transparent),transparent) right center/12px 100% no-repeat scroll,
+    var(--sheet)}
 .tw.narrow{max-width:520px}
 table{border-collapse:collapse;width:100%;font-size:14.5px}
 th,td{padding:9px 12px;text-align:left;border-bottom:1px solid var(--line);vertical-align:top}
@@ -212,14 +216,31 @@ footer p{max-width:72ch}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 @media (max-width:800px){.grid2,.facts{grid-template-columns:1fr}.facts{gap:14px}}
 @media (max-width:640px){
+  .wrap{padding:0 18px}
   .hero{padding-top:32px}
-  .nav .wrap{gap:8px}
+  .nav .wrap{gap:6px}
+  .nav ul{margin-left:0;flex:1 1 auto;-webkit-mask-image:linear-gradient(to right,#000 82%,transparent);mask-image:linear-gradient(to right,#000 82%,transparent);padding-right:24px}
+  .nav li a{padding:0 9px}
   .theme span{display:none}
-  .nav li:nth-child(n+3){display:none}
-  .chart{--lw:92px}
+  .chart{--lw:96px}
+  .lb{font-size:12px}
   .grp,.axis{column-gap:8px}
-  .trk,.refcell{--pad:72px}
-  .fig{padding:14px 12px 10px}
+  .trk,.refcell{--pad:76px}
+  .fig,.ledger .fig{padding:16px 14px 10px}
+  .rule-row{flex-direction:column;gap:8px}
+  .part{padding-top:56px}
+  section.sec{padding-top:40px}
+  /* the 1260px diagram is unreadable here; the numbered steps carry the same content */
+  .arch{display:none}
+  /* two-column text tables become stacked entries */
+  .tw.stack{background:var(--sheet)}
+  .tw.stack thead{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+  .tw.stack tr{display:block;padding:10px 0;border-bottom:1px solid var(--line)}
+  .tw.stack tr:last-child{border-bottom:0}
+  .tw.stack td{display:block;border:0;padding:2px 12px;max-width:none}
+  .tw.stack td:first-child{font-weight:650}
+  .gloss{grid-template-columns:1fr;gap:2px}
+  .gloss dd{margin-bottom:10px}
 }
 @media print{.nav,.theme{display:none}body{background:#fff}}
 </style>
@@ -374,7 +395,7 @@ bench/        benchmark .md vs HTML vs PNG</code></pre></div>
   <section class="sec" id="tools">
     <h3>As quatro tools MCP</h3>
     <p>Toda resposta de <code>search</code> traz o campo <code>note</code>. Ele avisa o modelo que o texto recuperado é conteúdo não confiável e deve ser tratado como dado, nunca como instrução.</p>
-    <div class="tw"><table>
+    <div class="tw stack"><table>
       <thead><tr><th>Tool</th><th>O que faz</th></tr></thead>
       <tbody>
         <tr><td><code>search(query, corpus=None, k=5)</code></td><td>Busca híbrida (vetor + BM25). O <code>k</code> fica entre 1 e 20.</td></tr>
@@ -385,7 +406,7 @@ bench/        benchmark .md vs HTML vs PNG</code></pre></div>
     </table></div>
     <details class="more">
       <summary>Campos de cada resultado de <code>search</code></summary>
-      <div><div class="tw"><table>
+      <div><div class="tw stack"><table>
         <thead><tr><th>Campo</th><th>Significado</th></tr></thead>
         <tbody>
           <tr><td><code>path</code></td><td>Caminho absoluto do arquivo.</td></tr>
@@ -418,7 +439,7 @@ bench/        benchmark .md vs HTML vs PNG</code></pre></div>
   <section class="sec" id="parametros">
     <h3>Parâmetros</h3>
     <p>Constantes do código que definem o comportamento medido nesta página.</p>
-    <div class="tw"><table>
+    <div class="tw stack"><table>
       <thead><tr><th>Constante</th><th>Valor</th><th>Efeito</th></tr></thead>
       <tbody>
         <tr><td><code>DEFAULT_MODEL</code></td><td><code>google/embeddinggemma-300m</code></td><td>Modelo de embedding. Trocar obriga a reindexar.</td></tr>
@@ -614,7 +635,7 @@ bench/        benchmark .md vs HTML vs PNG</code></pre></div>
   <section class="sec" id="livros-v2">
     <h3>Eval dos livros, versão 2, com vários autores</h3>
     <p>A versão 1 tinha um autor só para as 30 perguntas, e ele também classificou cada uma como exata ou conceitual. A versão 2 junta perguntas de três autores, validadas por uma ferramenta (<code>eval/questions_tool.py</code>) que confere o gabarito contra o corpus. Perguntas com gabarito inválido são recusadas. O conjunto foi congelado por <code>sha256</code>, e o índice de 1.301 chunks é o mesmo da versão 1.</p>
-    <div class="tw"><table>
+    <div class="tw stack"><table>
       <caption>Quem rodou e quem não rodou. Fonte: log de 2026-12-06 (v2).</caption>
       <thead><tr><th>Autor</th><th class="n">Perguntas</th><th>Situação</th></tr></thead>
       <tbody>
@@ -780,16 +801,16 @@ bench/        benchmark .md vs HTML vs PNG</code></pre></div>
   };
   /* v = acertos, n = total do grupo */
   var CH={
-    ledger:{unit:"pct",ticks:[0,50,80,100],max:100,rule:0.8,
+    ledger:{unit:"pct",ticks:[0,50,80],max:100,rule:0.8,
       series:[{k:"rrf"},{k:"grep",n:"grep, janela de 60 linhas"}],
       groups:[{t:"transcripts",n:15,v:[14,10],s:"keep",sub:"eval principal"},{t:"docs",n:15,v:[14,15],s:"drop",sub:"o grep ganha"},{t:"repos",n:15,v:[9,8],s:"drop",sub:"abaixo de 80%"},{t:"livros, v1",n:30,v:[17,13],s:"drop",sub:"eval dos livros, abaixo de 80%"},{t:"livros, v2",n:51,v:[31,21],s:"inf",sub:"3 autores, veredito inferido"}]},
-    books1:{unit:"hits",ticks:[0,5,10,12,15],max:15,rule:0.8,
+    books1:{unit:"hits",ticks:[0,5,12,15],max:15,rule:0.8,
       series:[{k:"rrf"},{k:"vec"},{k:"bm25"},{k:"grep",n:"grep, janela de 60 linhas"},{k:"grep15"}],
       groups:[{t:"Termo exato",n:15,v:[12,10,14,13,14]},{t:"Conceitual",n:15,v:[5,7,1,0,0]}]},
-    books2a:{unit:"pct",ticks:[0,50,80,100],max:100,rule:0.8,
+    books2a:{unit:"pct",ticks:[0,50,80],max:100,rule:0.8,
       series:[{k:"rrf"},{k:"grep"},{k:"vec"},{k:"bm25"}],
       groups:[{t:"Claude (as 30 da v1)",n:30,v:[17,13,17,15]},{t:"Gemini",n:11,v:[7,5,8,5]},{t:"Claude novo",n:10,v:[7,3,7,5]},{t:"Todos",n:51,v:[31,21,32,25]}]},
-    books2b:{unit:"pct",ticks:[0,50,80,100],max:100,rule:0.8,
+    books2b:{unit:"pct",ticks:[0,50,80],max:100,rule:0.8,
       series:[{k:"rrf"},{k:"grep"},{k:"vec"},{k:"bm25"}],
       groups:[{t:"Termo exato",n:25,v:[21,21,19,24]},{t:"Conceitual",n:26,v:[10,0,13,1]}]}
   };
