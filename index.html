@@ -277,7 +277,7 @@ footer p{max-width:72ch}
   <figure class="ledger">
     <div class="fig">
       <h2 class="fig-t">Cada corpus contra a regra</h2>
-      <p class="sub">Recall@5: a fração de perguntas em que o trecho certo aparece entre os 5 primeiros resultados. Os três primeiros corpora são do eval principal (15 perguntas cada, HEAD da <code>main</code>, 2026-12-05). Os livros são um eval separado, com o <code>grep</code> de janela de 60 linhas.</p>
+      <p class="sub">Recall@5: a fração de perguntas em que o trecho certo aparece entre os 5 primeiros resultados. Os três primeiros corpora são do eval principal (15 perguntas cada, HEAD da <code>main</code>, 2026-12-05), com o <code>grep</code> de janela de 60 linhas. Os livros são um eval separado.</p>
       <div class="chart" aria-hidden="true" data-chart="ledger"></div>
       <details class="tbl"><summary>Ver tabela<span class="sr"> com os mesmos dados do gráfico</span></summary>
         <div class="tw"><table>
@@ -806,7 +806,7 @@ bench/        benchmark .md vs HTML vs PNG</code></pre></div>
   /* v = acertos, n = total do grupo */
   var CH={
     ledger:{unit:"pct",ticks:[0,50,80],max:100,rule:0.8,
-      series:[{k:"rrf"},{k:"grep",n:"grep, janela de 60 linhas"}],
+      series:[{k:"rrf"},{k:"grep"}],
       groups:[{t:"transcripts",n:15,v:[14,10],s:"keep",sub:"eval principal"},{t:"docs",n:15,v:[14,15],s:"drop",sub:"o grep ganha"},{t:"repos",n:15,v:[9,8],s:"drop",sub:"abaixo de 80%"},{t:"livros, v1",n:30,v:[17,13],s:"drop",sub:"eval dos livros, abaixo de 80%"},{t:"livros, v2",n:51,v:[31,21],s:"inf",sub:"3 autores, veredito inferido"}]},
     books1:{unit:"hits",ticks:[0,5,12,15],max:15,rule:0.8,
       series:[{k:"rrf"},{k:"vec"},{k:"bm25"},{k:"grep",n:"grep, janela de 60 linhas"},{k:"grep15"}],
