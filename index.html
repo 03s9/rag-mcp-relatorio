@@ -209,10 +209,9 @@ details.more>div{padding:4px 0 14px}
 @media (prefers-color-scheme: dark){:root:where(:not([data-theme="light"])) .diagram img.only-light{display:none}:root:where(:not([data-theme="light"])) .diagram img.only-dark{display:block}}
 :root[data-theme="dark"] .diagram img.only-light{display:none}
 :root[data-theme="dark"] .diagram img.only-dark{display:block}
-ol.steps,.decisions{counter-reset:s;list-style:none;padding:0;margin:0 0 16px;border-top:1px solid var(--line)}
-ol.steps li,.decisions li{counter-increment:s;position:relative;padding:12px 0 12px 44px;border-bottom:1px solid var(--line);max-width:66ch}
-ol.steps li::before,.decisions li::before{content:counter(s);position:absolute;left:0;top:13px;width:26px;height:24px;border:1px solid var(--ink);font:700 12px/22px var(--mono);text-align:center;color:var(--ink)}
-.decisions b{display:block}
+ol.steps{counter-reset:s;list-style:none;padding:0;margin:0 0 16px;border-top:1px solid var(--line)}
+ol.steps li{counter-increment:s;position:relative;padding:12px 0 12px 44px;border-bottom:1px solid var(--line);max-width:66ch}
+ol.steps li::before{content:counter(s);position:absolute;left:0;top:13px;width:26px;height:24px;border:1px solid var(--ink);font:700 12px/22px var(--mono);text-align:center;color:var(--ink)}
 footer{margin-top:72px;border-top:3px double var(--ink);padding:24px 0 56px;color:var(--ink-3);font-size:14px}
 footer p{max-width:72ch}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
@@ -244,9 +243,9 @@ footer p{max-width:72ch}
   .gloss{grid-template-columns:1fr;gap:2px}
   .gloss dd{margin-bottom:10px}
 }
+@media print{.nav,.theme{display:none}body{background:#fff}}
   .tw.stack td.n{text-align:left}
   .tw.stack td[data-label]::before{content:attr(data-label) ": ";color:var(--ink-3)}
-@media print{.nav,.theme{display:none}body{background:#fff}}
 </style>
 <body>
 <a class="skip" href="#main">Pular para o conteúdo</a>
@@ -302,17 +301,18 @@ footer p{max-width:72ch}
 </section>
 
 <section class="sec" id="provado">
-  <h2>O que foi provado e o que não foi</h2>
+  <h2>O que foi provado, o que não foi e o que ficou decidido</h2>
   <p>Com 15 perguntas por corpus, uma pergunta vale 6,7 pontos, e o intervalo de confiança de Wilson (a faixa provável da taxa real de acerto) tem cerca de ±20 pontos. Diferenças de 1 pergunta são ruído.</p>
   <div class="grid2">
     <div class="card">
       <h3>O que as medições sustentam</h3>
       <ul class="tight">
         <li>Em transcripts, o RAG acerta 14/15 contra 10/15 do <code>grep</code> no mesmo snapshot, com 4 perguntas só do RAG e 0 só do <code>grep</code>. É uma diferença de 4 perguntas em 15, a maior do eval principal, mas ainda perto do piso de ruído.</li>
-        <li>O embeddinggemma + RRF supera o MiniLM + RRF, de 30 para 36 em 45 no mesmo snapshot (37 no HEAD), e passa pela regra de decisão escrita antes.</li>
-        <li>Todo o ganho do RAG sobre o <code>grep</code> nos livros está nas perguntas conceituais, com 5 a 0 na versão 1 e 10 a 0 na versão 2.</li>
-        <li>Reescrever a busca com identificadores leva repos de 6 para 13.</li>
-        <li>Nos arquivos pequenos, o <code>.md</code> é o formato mais barato, com acurácia 30/30.</li>
+        <li>O embeddinggemma + RRF supera o MiniLM + RRF, de 30 para 36 em 45 no mesmo snapshot (37 no HEAD), e passa pela regra de decisão escrita antes. Por isso o embeddinggemma-300m substituiu o MiniLM. A busca leva de 43 a 54 ms.</li>
+        <li>Todo o ganho do RAG sobre o <code>grep</code> nos livros está nas perguntas conceituais, com 5 a 0 na versão 1 e 10 a 0 na versão 2. Com o termo exato, o <code>grep</code> acerta tanto quanto ou mais.</li>
+        <li>Reescrever a busca com identificadores leva repos de 6 para 13, sem mudar o servidor. Por isso a descrição da tool <code>search</code> pede essa reescrita a quem procura código.</li>
+        <li>Nos arquivos pequenos, o <code>.md</code> é o formato mais barato, com acurácia 30/30. Por isso o formato <code>.md</code> fica.</li>
+        <li>GraphRAG e LangGraph não pagam o que custam. O ganho do GraphRAG é o que o BM25 já dá de graça. O LangGraph custa um LLM e cerca de 7 s por busca, para um ganho que o agente consegue lendo 12 resultados. Os dois foram descartados.</li>
       </ul>
     </div>
     <div class="card">
@@ -465,7 +465,7 @@ bench/        benchmark .md vs HTML vs PNG</code></pre></div>
     <h2>Resultados em detalhe</h2>
     <p>Como foi medido e o que cada medição mostrou. Cada número desta página vem do README ou dos logs em <code>eval/results/</code> da branch <code>main</code>.</p>
     <nav class="toc" aria-label="Nesta parte">
-      <a href="#metodo">Método</a><a href="#corpus">Por corpus</a><a href="#abordagens">Abordagens</a><a href="#experimentos">Experimentos</a><a href="#livros">Livros v1</a><a href="#livros-v2">Livros v2</a><a href="#tokens">Formatos</a><a href="#decisoes">Decisões</a><a href="#limites">Limites</a>
+      <a href="#metodo">Método</a><a href="#corpus">Por corpus</a><a href="#abordagens">Abordagens</a><a href="#experimentos">Experimentos</a><a href="#livros">Livros v1</a><a href="#livros-v2">Livros v2</a><a href="#tokens">Formatos</a><a href="#limites">Limites</a>
     </nav>
   </div>
 
@@ -727,23 +727,11 @@ bench/        benchmark .md vs HTML vs PNG</code></pre></div>
     <p>O ciclo de escrita (editar, renderizar de novo, tirar novo snapshot) não foi medido, porque exigia permissão de <code>Edit</code> em modo headless. Os valores acima são do Opus. O Sonnet dá os mesmos com diferença de até 13 tokens.</p>
   </section>
 
-  <section class="sec" id="decisoes">
-    <h3>O que ficou decidido</h3>
-    <ol class="decisions">
-      <li><b>O embeddinggemma-300m substitui o MiniLM.</b> De 30 para 37 acertos (36 no mesmo snapshot do MiniLM). A busca leva de 43 a 54 ms.</li>
-      <li><b>A fusão fica no RRF.</b> O "vetor só" (40/45) pode ser melhor, mas foi escolhido depois de ver os dados. Precisa de perguntas novas antes de entrar.</li>
-      <li><b>Quem chama deve reescrever a busca com identificadores</b> ao procurar código. Isso leva repos de 6 para 13 sem mudar o servidor.</li>
-      <li><b>GraphRAG e LangGraph descartados.</b> O ganho do GraphRAG é o que o BM25 já dá de graça. O LangGraph custa um LLM e cerca de 7 s por busca, para um ganho que o agente consegue lendo 12 resultados.</li>
-      <li><b>O formato <code>.md</code> fica.</b> O PNG economiza 23% só no REPO_MAP, abaixo do limiar de 30% fixado antes.</li>
-      <li><b>Livros ficam em DROP pela regra</b> (17/30 na v1, abaixo de 80%). O RAG só ganha do <code>grep</code> nas perguntas conceituais, 5 a 0 na v1 e 10 a 0 na v2. Com o termo exato, o <code>grep</code> acerta tanto quanto ou mais.</li>
-    </ol>
-  </section>
-
   <section class="sec" id="limites">
     <h3>Limites do desenho do eval</h3>
     <p>O que fica sem prova, além da <a href="#provado">lista do topo</a>, vem destes limites.</p>
     <ul class="tight">
-      <li><b>n=15 por corpus.</b> Uma pergunta vale 6,7 pontos. Nos livros v1, com 30 perguntas, vale 3,3. Na v2, com 10 a 11 por autor externo, vale 9 a 10.</li>
+      <li><b>n=15 por corpus.</b> Nos livros v1, com 30 perguntas, vale 3,3. Na v2, com 10 a 11 por autor externo, vale 9 a 10.</li>
       <li><b>Perguntas escritas por quem conhece o corpus.</b> Elas podem favorecer termos que o autor lembra. Na v2, os autores são modelos de linguagem, e um deles escreveu as 30 da v1.</li>
       <li><b>Drift do gabarito em repos.</b> Na rodada de 2026-12-05, 13 intervalos de repos foram realocados pela âncora e 1 ficou obsoleto. Todas as colunas da tabela por corpus, exceto RAG no HEAD, usam o mesmo snapshot, então a comparação entre elas vale.</li>
       <li><b>Tempos de uma rodada</b>, numa máquina com load average de 8 a 26. Use como ordem de grandeza. Nos livros, o RAG deu 77 ms na primeira rodada e 97 ms na segunda.</li>
@@ -896,6 +884,8 @@ bench/        benchmark .md vs HTML vs PNG</code></pre></div>
   });
 })();
 </script>
+</body>
+</html>
   function dodge(){
     [].forEach.call(document.querySelectorAll(".grp"),function(g){
       var l=g.querySelector(".refl.lim");if(!l)return;var lr=l.getBoundingClientRect();
@@ -906,5 +896,3 @@ bench/        benchmark .md vs HTML vs PNG</code></pre></div>
     });
   }
   dodge();window.addEventListener("resize",dodge);
-</body>
-</html>
