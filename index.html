@@ -277,7 +277,7 @@ footer p{max-width:72ch}
   <figure class="ledger">
     <div class="fig">
       <h2 class="fig-t">Cada corpus contra a regra</h2>
-      <p class="sub">Recall@5: a fração de perguntas em que o trecho certo aparece entre os 5 primeiros resultados. Os três primeiros corpora são do eval principal (15 perguntas cada, HEAD da <code>main</code>, 2026-12-05), com o <code>grep</code> de janela de 60 linhas. Os livros são um eval separado.</p>
+      <p class="sub">Recall@5: a fração de perguntas em que o trecho certo aparece entre os 5 primeiros resultados. RAG é a busca em produção, que funde por RRF o vetor do embeddinggemma e o BM25 (palavras exatas). O baseline é o <code>grep</code> com janela de 60 linhas. Os três primeiros corpora são do eval principal, 15 perguntas cada, no mesmo snapshot do corpus da <a href="#corpus">tabela por corpus</a>. Os livros são um eval separado.</p>
       <div class="chart" aria-hidden="true" data-chart="ledger"></div>
       <details class="tbl"><summary>Ver tabela<span class="sr"> com os mesmos dados do gráfico</span></summary>
         <div class="tw"><table>
@@ -313,8 +313,8 @@ footer p{max-width:72ch}
     <div class="card">
       <h3>O que continua sem prova</h3>
       <ul class="tight">
-        <li><b>"Vetor só" melhor que RRF.</b> 40 contra 37 no eval principal e 32 contra 31 nos livros v2. Foi a melhor de 36 combinações, vista depois dos dados.</li>
-        <li><b>RAG melhor que o grep em repos.</b> 9 contra 8 é uma pergunta.</li>
+        <li><b>"Vetor só" melhor que RRF.</b> 40 contra 36 no eval principal, no mesmo snapshot, e 32 contra 31 nos livros v2. Foi a melhor de 36 combinações, vista depois dos dados. Por isso a fusão fica no RRF até um conjunto novo de perguntas.</li>
+        <li><b>RAG melhor que o grep em repos.</b> Os dois empatam em 8 de 15 no mesmo snapshot, e a pergunta a mais do RAG no HEAD, com 9, fica dentro do ruído.</li>
         <li><b>Livros acima de 80%.</b> Ficou em 57% na v1 e 61% na v2.</li>
         <li><b>Qualidade da resposta final do agente.</b> O recall@5 mede se o trecho certo aparece no top-5, não se o agente responde certo.</li>
         <li><b>Resultados em outros corpora.</b> Os corpora de docs, repos e transcripts são privados, e o eval não se reproduz sem trocar os corpora e reescrever as perguntas.</li>
@@ -488,7 +488,7 @@ bench/        benchmark .md vs HTML vs PNG</code></pre></div>
 
   <section class="sec" id="corpus">
     <h3>Resultado por corpus</h3>
-    <p>As colunas de MiniLM a <code>grep</code> usam o mesmo snapshot do corpus, antes do merge do PR #1. A coluna HEAD é a árvore atual da <code>main</code>, em que <code>docs/experimento-embeddings.md</code> entrou no corpus <code>docs</code> (de 170 para 180 chunks).</p>
+    <p>Todas as colunas exceto RAG no HEAD usam o mesmo snapshot do corpus, antes do merge do PR #1. A coluna RAG no HEAD é a árvore atual da <code>main</code>, em que <code>docs/experimento-embeddings.md</code> entrou no corpus <code>docs</code> (de 170 para 180 chunks). Em negrito, quem vence entre RAG e <code>grep</code> na linha, a comparação da regra. Empate fica sem negrito.</p>
     <div class="tw"><table>
       <thead><tr><th>Corpus</th><th>Veredito</th><th class="n">MiniLM (antes)</th><th class="n">RAG (gemma + RRF)</th><th class="n">BM25 só</th><th class="n">grep</th><th class="n">RAG no HEAD</th></tr></thead>
       <tbody>
@@ -529,7 +529,7 @@ bench/        benchmark .md vs HTML vs PNG</code></pre></div>
     <figure>
       <div class="fig">
         <h4>Recall@5 total por abordagem</h4>
-        <p class="sub">45 perguntas. Barra maior é melhor. A barra em cor é o RAG em produção.</p>
+        <p class="sub">45 perguntas. Barra maior é melhor. A barra em cor é o RAG em produção, com os 36 do mesmo snapshot do MiniLM, do <code>grep</code> e do BM25 só. No HEAD ele faz 37.</p>
         <div class="chart" aria-hidden="true" data-chart="abord"></div>
         <details class="tbl"><summary>Ver tabela<span class="sr"> com os mesmos dados do gráfico</span></summary>
           <div class="tw"><table>
@@ -538,7 +538,7 @@ bench/        benchmark .md vs HTML vs PNG</code></pre></div>
               <tr><td>MiniLM + RRF (versão inicial)</td><td class="n">30</td><td><span class="tag mute">substituído</span></td></tr>
               <tr><td><code>grep</code> + janela</td><td class="n">33</td><td><span class="tag mute">baseline</span></td></tr>
               <tr><td>BM25 só</td><td class="n">34</td><td><span class="tag mute">ablação</span></td></tr>
-              <tr><td><b>RAG (gemma + RRF)</b></td><td class="n"><b>37</b></td><td><span class="tag prod">em produção</span></td></tr>
+              <tr><td><b>RAG (gemma + RRF)</b></td><td class="n"><b>36</b></td><td><span class="tag prod">em produção</span></td></tr>
               <tr><td>embeddinggemma, vetor só</td><td class="n">40</td><td>hipótese, escolhida depois de ver os dados</td></tr>
               <tr><td>reescrita da busca + RRF, MiniLM</td><td class="n">38</td><td>virou recomendação na descrição da tool <code>search</code></td></tr>
               <tr><td>LangGraph completo (MiniLM)</td><td class="n">43</td><td>descartado por custar cerca de 7 s e um LLM por busca</td></tr>
@@ -740,7 +740,7 @@ bench/        benchmark .md vs HTML vs PNG</code></pre></div>
     <ul class="tight">
       <li><b>n=15 por corpus.</b> Uma pergunta vale 6,7 pontos. Nos livros v1, com 30 perguntas, vale 3,3. Na v2, com 10 a 11 por autor externo, vale 9 a 10.</li>
       <li><b>Perguntas escritas por quem conhece o corpus.</b> Elas podem favorecer termos que o autor lembra. Na v2, os autores são modelos de linguagem, e um deles escreveu as 30 da v1.</li>
-      <li><b>Drift do gabarito em repos.</b> Na rodada de 2026-12-05, 13 intervalos de repos foram realocados pela âncora e 1 ficou obsoleto. Todas as colunas da tabela usam o mesmo snapshot, então a comparação entre elas vale.</li>
+      <li><b>Drift do gabarito em repos.</b> Na rodada de 2026-12-05, 13 intervalos de repos foram realocados pela âncora e 1 ficou obsoleto. Todas as colunas da tabela por corpus, exceto RAG no HEAD, usam o mesmo snapshot, então a comparação entre elas vale.</li>
       <li><b>Tempos de uma rodada</b>, numa máquina com load average de 8 a 26. Use como ordem de grandeza. Nos livros, o RAG deu 77 ms na primeira rodada e 97 ms na segunda.</li>
       <li><b>Best-of-N.</b> Nas tabelas de experimento, a melhor célula é viesada para cima. As decisões seguem as regras escritas antes, não a melhor célula.</li>
       <li><b>Livros e chunks grandes.</b> O chunk mediano tem cerca de 684 tokens, e 8% passam do corte de 2.048 (estimativa por caracteres). Com o tokenizer real, nenhum trecho do gabarito passa do corte. A diluição do trecho no chunk é a explicação provável das falhas do vetor, mas é inferência, não medida.</li>
@@ -807,7 +807,7 @@ bench/        benchmark .md vs HTML vs PNG</code></pre></div>
   var CH={
     ledger:{unit:"pct",ticks:[0,50,80],max:100,rule:0.8,
       series:[{k:"rrf"},{k:"grep"}],
-      groups:[{t:"transcripts",n:15,v:[14,10],s:"keep",sub:"eval principal"},{t:"docs",n:15,v:[14,15],s:"drop",sub:"o grep ganha"},{t:"repos",n:15,v:[9,8],s:"drop",sub:"abaixo de 80%"},{t:"livros, v1",n:30,v:[17,13],s:"drop",sub:"eval dos livros, abaixo de 80%"},{t:"livros, v2",n:51,v:[31,21],s:"inf",sub:"3 autores, veredito inferido"}]},
+      groups:[{t:"transcripts",n:15,v:[14,10],s:"keep",sub:"eval principal"},{t:"docs",n:15,v:[14,15],s:"drop",sub:"o grep ganha"},{t:"repos",n:15,v:[8,8],s:"drop",sub:"abaixo de 80%"},{t:"livros, v1",n:30,v:[17,13],s:"drop",sub:"eval dos livros, abaixo de 80%"},{t:"livros, v2",n:51,v:[31,21],s:"inf",sub:"3 autores, veredito inferido"}]},
     books1:{unit:"hits",ticks:[0,5,12,15],max:15,rule:0.8,
       series:[{k:"rrf"},{k:"vec"},{k:"bm25"},{k:"grep",n:"grep, janela de 60 linhas"},{k:"grep15"}],
       groups:[{t:"Termo exato",n:15,v:[12,10,14,13,14]},{t:"Conceitual",n:15,v:[5,7,1,0,0]}]},
@@ -864,7 +864,7 @@ bench/        benchmark .md vs HTML vs PNG</code></pre></div>
     axis(host,cfg.ticks,cfg.max,cfg.unit,cfg.rule);
   }
   function renderAbord(host){
-    var rows=[["MiniLM + RRF",30,"substituído"],["grep + janela",33,"baseline"],["BM25 só",34,"ablação"],["RAG (gemma + RRF)",37,"em produção",1],["embeddinggemma, vetor só",40,"hipótese"],["reescrita + RRF (MiniLM)",38,"recomendação na tool"],["LangGraph (MiniLM)",43,"descartado"]];
+    var rows=[["MiniLM + RRF",30,"substituído"],["grep + janela",33,"baseline"],["BM25 só",34,"ablação"],["RAG (gemma + RRF)",36,"em produção",1],["embeddinggemma, vetor só",40,"hipótese"],["reescrita + RRF (MiniLM)",38,"recomendação na tool"],["LangGraph (MiniLM)",43,"descartado"]];
     var w=el("div","grp");
     rows.forEach(function(r){
       var c=r[3]?"var(--s1)":"var(--bar-muted)";
