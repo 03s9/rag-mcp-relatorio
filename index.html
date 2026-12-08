@@ -13,6 +13,7 @@
 <link rel="canonical" href="https://03s9.github.io/rag-mcp-relatorio/">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%2315181d'/%3E%3Crect x='6' y='17' width='5' height='9' fill='%23fff'/%3E%3Crect x='14' y='8' width='5' height='18' fill='%23fff'/%3E%3Crect x='22' y='13' width='5' height='13' fill='%23fff'/%3E%3Cpath d='M3 11h26' stroke='%23ff7b72' stroke-width='2'/%3E%3C/svg%3E">
 <meta name="color-scheme" content="light dark">
+<noscript><style>.chart,details.tbl>summary{display:none}</style></noscript>
 <style>
 :root{
   color-scheme: light;
@@ -65,6 +66,9 @@ a:hover{text-decoration-thickness:2px}
 code,kbd,pre{font-family:var(--mono)}
 code{font-size:.86em;background:var(--code-bg);padding:.1em .34em;border-radius:2px;overflow-wrap:break-word}
 h1,h2,h3,h4{text-wrap:balance}
+.anchor{margin-left:.35em;color:var(--ink-3);text-decoration:none;font-weight:400;opacity:0}
+h2:hover>.anchor,h3:hover>.anchor,.anchor:focus-visible{opacity:1}
+@media (hover:none){.anchor{opacity:.5}}
 p,li,dd{text-wrap:pretty}
 
 /* nav */
@@ -147,11 +151,11 @@ td{max-width:50ch}
 tr:last-child td,tr:last-child th{border-bottom:0}
 thead th{font-weight:650;white-space:nowrap;font-size:13px;color:var(--ink-2);border-bottom:1px solid var(--ink)}
 td.n,th.n{text-align:right;white-space:nowrap}
+td.vd{white-space:nowrap}
 caption{caption-side:bottom;text-align:left;padding:8px 12px;font-size:13px;color:var(--ink-3);border-top:1px solid var(--line)}
 .tag{display:inline-block;font:600 11.5px var(--mono);padding:1px 6px;border-radius:2px;white-space:nowrap;border:1px solid var(--line-strong);color:var(--ink-2)}
 .tag.prod{background:var(--accent-soft);color:var(--ink);border-color:color-mix(in srgb,var(--accent) 50%,transparent)}
 
-td.vd{white-space:nowrap}
 /* figures + charts */
 figure{margin:0 0 20px}
 .fig{background:var(--sheet);border:1px solid var(--line);padding:20px 22px 14px}
@@ -179,14 +183,14 @@ figcaption{font-size:14px;color:var(--ink-3);margin-top:10px;max-width:70ch}
 .chart{--lw:170px}
 .trk{position:relative;height:22px;--pad:84px}
 .bar{position:absolute;left:0;top:4px;height:14px;width:calc(var(--f) * (100% - var(--pad)));min-width:2px;background:var(--c)}
+.bar.hollow,.legend i.hollow{background:transparent;box-shadow:inset 0 0 0 2px var(--c)}
 .val{position:absolute;z-index:2;top:1px;background:var(--sheet);padding:0 4px;margin-left:-1px;left:calc(var(--f) * (100% - var(--pad)) + 6px);font:600 12.5px var(--mono);color:var(--ink);white-space:nowrap}
 .val small{font:400 11.5px var(--mono);color:var(--ink-3)}
+.val.past{left:calc(var(--r) * (100% - var(--pad)) + 10px)}
 .refl{position:absolute;z-index:1;top:-3px;bottom:-3px;left:calc(var(--f) * (100% - var(--pad)));border-left:2px dashed var(--ink-3);pointer-events:none}
 .refl.lim{border-left:0;width:6px;margin-left:-2px;background:linear-gradient(to right,var(--sheet) 2px,var(--ink) 2px 4px,var(--sheet) 4px)}
-.bar.hollow,.legend i.hollow{background:transparent;box-shadow:inset 0 0 0 2px var(--c)}
 .refcell{grid-column:2;position:relative;pointer-events:none;--pad:84px}
 .axis{display:grid;grid-template-columns:var(--lw) minmax(0,1fr);column-gap:12px;margin-top:2px}
-.val.past{left:calc(var(--r) * (100% - var(--pad)) + 10px)}
 .axis .trk{height:18px}
 .axis .tick{position:absolute;top:2px;left:calc(var(--f) * (100% - var(--pad)));transform:translateX(-50%);font:11.5px var(--mono);color:var(--ink-3)}
 .axis .tick.r{color:var(--ink);font-weight:700}
@@ -240,12 +244,12 @@ footer p{max-width:72ch}
   .tw.stack tr:last-child{border-bottom:0}
   .tw.stack td{display:block;border:0;padding:2px 12px;max-width:none}
   .tw.stack td:first-child{font-weight:650}
+  .tw.stack td.n{text-align:left}
+  .tw.stack td[data-label]::before{content:attr(data-label) ": ";color:var(--ink-3)}
   .gloss{grid-template-columns:1fr;gap:2px}
   .gloss dd{margin-bottom:10px}
 }
 @media print{.nav,.theme{display:none}body{background:#fff}}
-  .tw.stack td.n{text-align:left}
-  .tw.stack td[data-label]::before{content:attr(data-label) ": ";color:var(--ink-3)}
 </style>
 <body>
 <a class="skip" href="#main">Pular para o conteúdo</a>
@@ -274,7 +278,7 @@ footer p{max-width:72ch}
 
 <section class="hero" id="veredito" aria-labelledby="titulo">
   <h1 id="titulo">O RAG vale a pena onde a pergunta não repete as palavras do texto</h1>
-  <p class="scope"><b>rag-mcp</b>, servidor MCP local de recuperação · dados de 2026-12-02 a 2026-12-06 · números do README e dos logs do eval, commit <code>9bae200</code></p>
+  <p class="scope"><b>rag-mcp</b>, servidor MCP local de recuperação · dados de 2026-12-02 a 2026-12-06 · números do README e dos logs do eval, commit <code>9bae200</code> · <a href="#termos">termos usados</a></p>
   <p class="lead">Nos transcripts o RAG acerta 14 de 15, contra 10 do <code>grep</code>. Nos docs o <code>grep</code> ganha. Em repos e livros o recall fica abaixo da barra de 80% fixada antes dos testes.</p>
   <p class="rule"><b>A regra, escrita antes de rodar.</b> Um corpus fica no índice se o RAG acertar pelo menos 80% (12 de 15) <b>e</b> ganhar do baseline <code>grep</code>. As duas condições valem juntas. Por isso cada corpus recebe <span class="stamp keep">KEEP</span> ou <span class="stamp drop">DROP</span>.</p>
 
@@ -283,7 +287,7 @@ footer p{max-width:72ch}
       <h2 class="fig-t">Cada corpus contra a regra</h2>
       <p class="sub">Recall@5: a fração de perguntas em que o trecho certo aparece entre os 5 primeiros resultados. RAG é a busca em produção, que funde por RRF o vetor do embeddinggemma e o BM25 (palavras exatas). O baseline é o <code>grep</code> com janela de 60 linhas. Os três primeiros corpora são do eval principal, 15 perguntas cada, no mesmo snapshot do corpus da <a href="#corpus">tabela por corpus</a>. Os livros são um eval separado.</p>
       <div class="chart" aria-hidden="true" data-chart="ledger"></div>
-      <details class="tbl"><summary>Ver tabela<span class="sr"> com os mesmos dados do gráfico</span></summary>
+      <details class="tbl" open><summary>Ver tabela<span class="sr"> com os mesmos dados do gráfico</span></summary>
         <div class="tw"><table>
           <thead><tr><th>Corpus</th><th class="n">RAG (gemma + RRF)</th><th class="n">grep</th><th>Veredito</th><th>Escopo</th></tr></thead>
           <tbody>
@@ -486,6 +490,8 @@ bench/        benchmark .md vs HTML vs PNG</code></pre></div>
         <dt>Correção de Bonferroni</dt><dd>Ajuste do p-valor quando se testam muitas combinações e se escolhe a melhor.</dd>
         <dt>FTS e ANN</dt><dd>FTS é o índice de texto completo do DuckDB, que calcula o BM25. ANN é a busca vetorial aproximada, que o servidor não usa.</dd>
         <dt>HEAD</dt><dd>O commit mais recente da branch <code>main</code> na data da rodada.</dd>
+        <dt>Snapshot</dt><dd>A cópia fixa dos corpora usada nas comparações do eval principal, antes do merge do PR #1. Só a coluna RAG no HEAD sai dela.</dd>
+        <dt>Baseline</dt><dd>O <code>grep</code> + <code>REPO_MAP</code> descrito acima, com janela de 60 linhas. É contra ele que o RAG precisa ganhar.</dd>
         <dt>KEEP e DROP</dt><dd>O veredito da regra: o corpus fica no índice ou sai.</dd>
       </dl></div>
     </details>
@@ -536,7 +542,7 @@ bench/        benchmark .md vs HTML vs PNG</code></pre></div>
         <h4>Recall@5 total por abordagem</h4>
         <p class="sub">45 perguntas. Barra maior é melhor. A barra em cor é o RAG em produção, com os 36 do mesmo snapshot do MiniLM, do <code>grep</code> e do BM25 só. No HEAD ele faz 37.</p>
         <div class="chart" aria-hidden="true" data-chart="abord"></div>
-        <details class="tbl"><summary>Ver tabela<span class="sr"> com os mesmos dados do gráfico</span></summary>
+        <details class="tbl" open><summary>Ver tabela<span class="sr"> com os mesmos dados do gráfico</span></summary>
           <div class="tw"><table>
             <thead><tr><th>Abordagem</th><th class="n">Acertos /45</th><th>Situação</th></tr></thead>
             <tbody>
@@ -614,21 +620,21 @@ bench/        benchmark .md vs HTML vs PNG</code></pre></div>
         <div class="fig-head"><h4>Recall@5 nos livros, por tipo de pergunta</h4><span class="stamp drop">DROP · 17/30</span></div>
         <p class="sub">15 perguntas por grupo. A cor identifica o método e é a mesma nos gráficos dos livros. O veredito vale para o total de 30, não para cada grupo.</p>
         <div class="chart" aria-hidden="true" data-chart="books1"></div>
-        <details class="tbl"><summary>Ver tabela<span class="sr"> com os mesmos dados do gráfico</span></summary>
+        <details class="tbl" open><summary>Ver tabela<span class="sr"> com os mesmos dados do gráfico</span></summary>
           <div class="tw"><table>
             <thead><tr><th>Método</th><th class="n">Termo exato /15</th><th class="n">Conceitual /15</th><th class="n">Total /30</th><th class="n">Latência mediana</th></tr></thead>
             <tbody>
               <tr><td><b>RAG (gemma + RRF)</b></td><td class="n">12</td><td class="n">5</td><td class="n"><b>17 (57%)</b></td><td class="n">77 a 97 ms</td></tr>
               <tr><td><code>grep</code>, janela de 60 linhas</td><td class="n">13</td><td class="n">0</td><td class="n">13 (43%)</td><td class="n">972 ms</td></tr>
               <tr><td><code>grep</code>, janela de 15 linhas</td><td class="n"><b>14</b></td><td class="n">0</td><td class="n">14 (47%)</td><td class="n">1.037 ms</td></tr>
+              <tr><td>vetor só</td><td class="n">10</td><td class="n"><b>7</b></td><td class="n">17 (57%)</td><td class="n">não medida</td></tr>
+              <tr><td>BM25 só</td><td class="n"><b>14</b></td><td class="n">1</td><td class="n">15 (50%)</td><td class="n">não medida</td></tr>
             </tbody>
           </table></div>
         </details>
       </div>
     </figure>
     <p>O RAG acerta 17 de 30 (57%, intervalo de confiança de 95% de 39% a 73%), abaixo dos 80%. Ela ganha do <code>grep</code> (13 com 60 linhas, 14 com 15 linhas), mas a regra exige as duas condições.</p>
-              <tr><td>vetor só</td><td class="n">10</td><td class="n"><b>7</b></td><td class="n">17 (57%)</td><td class="n">não medida</td></tr>
-              <tr><td>BM25 só</td><td class="n"><b>14</b></td><td class="n">1</td><td class="n">15 (50%)</td><td class="n">não medida</td></tr>
     <ul class="tight">
       <li><b>Todo o ganho do RAG sobre o grep vem das perguntas conceituais</b>, 5 a 0. Com o termo exato na pergunta, o BM25 só e o <code>grep</code> de 15 linhas acertam 14 de 15.</li>
       <li><b>A fusão parece ficar abaixo da melhor metade em cada grupo, mas é ruído.</b> Par a par, são 3 perguntas contra 1 no conceitual e 2 contra 0 no termo exato. No total das 30, a fusão empata com o vetor só em 17.</li>
@@ -656,7 +662,7 @@ bench/        benchmark .md vs HTML vs PNG</code></pre></div>
         <div class="fig-head"><h4>Recall@5 por autor</h4><span class="stamp drop inf">DROP inferido · 31/51</span></div>
         <p class="sub">O n de cada autor aparece ao lado do nome. Com 10 a 11 perguntas, uma pergunta vale de 9 a 10 pontos. O log da v2 não traz veredito; a regra foi aplicada por esta página.</p>
         <div class="chart" aria-hidden="true" data-chart="books2a"></div>
-        <details class="tbl"><summary>Ver tabela<span class="sr"> com os mesmos dados do gráfico</span></summary>
+        <details class="tbl" open><summary>Ver tabela<span class="sr"> com os mesmos dados do gráfico</span></summary>
           <div class="tw"><table>
             <thead><tr><th>Autor</th><th class="n">n</th><th class="n">RAG (gemma + RRF)</th><th class="n">grep</th><th class="n">vetor só</th><th class="n">BM25 só</th></tr></thead>
             <tbody>
@@ -675,7 +681,7 @@ bench/        benchmark .md vs HTML vs PNG</code></pre></div>
         <h4>Recall@5 por tipo de pergunta, 51 perguntas</h4>
         <p class="sub">Termo exato com 25 perguntas e conceitual com 26.</p>
         <div class="chart" aria-hidden="true" data-chart="books2b"></div>
-        <details class="tbl"><summary>Ver tabela<span class="sr"> com os mesmos dados do gráfico</span></summary>
+        <details class="tbl" open><summary>Ver tabela<span class="sr"> com os mesmos dados do gráfico</span></summary>
           <div class="tw"><table>
             <thead><tr><th>Tipo</th><th class="n">n</th><th class="n">RAG (gemma + RRF)</th><th class="n">grep</th><th class="n">vetor só</th><th class="n">BM25 só</th></tr></thead>
             <tbody>
@@ -706,7 +712,7 @@ bench/        benchmark .md vs HTML vs PNG</code></pre></div>
         <div class="fig-head"><h4>Tokens para ler o conteúdo, relativos ao <code>.md</code></h4><span class="stamp keep">KEEP .md</span></div>
         <p class="sub">A linha tracejada em 1,0 é o custo do <code>.md</code>. A linha cheia em 0,70 é a regra: só uma barra à esquerda dela trocaria o formato. A acurácia foi 30/30 em todos os braços.</p>
         <div class="chart" aria-hidden="true" data-chart="tokens"></div>
-        <details class="tbl"><summary>Ver tabela<span class="sr"> com os mesmos dados do gráfico</span></summary>
+        <details class="tbl" open><summary>Ver tabela<span class="sr"> com os mesmos dados do gráfico</span></summary>
           <div class="tw"><table>
             <thead><tr><th>Arquivo</th><th class="n">.md (tokens)</th><th class="n">HTML-fonte</th><th class="n">PNG 1280</th><th class="n">PNG 1920</th></tr></thead>
             <tbody>
@@ -759,6 +765,7 @@ bench/        benchmark .md vs HTML vs PNG</code></pre></div>
 (function(){
   "use strict";
   var root=document.documentElement, KEY="rag-mcp-theme";
+  [].forEach.call(document.querySelectorAll("details.tbl"),function(d){d.open=false;});
   /* tema: claro, escuro ou segue o sistema */
   var mq=window.matchMedia("(prefers-color-scheme: dark)");
   var btn=document.getElementById("theme"), lbl=document.getElementById("theme-label");
@@ -784,6 +791,13 @@ bench/        benchmark .md vs HTML vs PNG</code></pre></div>
     links.forEach(function(a,i){if(i===idx)a.setAttribute("aria-current","true");else a.removeAttribute("aria-current");});
   }
   window.addEventListener("scroll",spy,{passive:true});spy();
+  function openTarget(){var t=location.hash&&document.getElementById(location.hash.slice(1));if(t&&t.tagName==="DETAILS")t.open=true;}
+  window.addEventListener("hashchange",openTarget);openTarget();
+
+  /* ancoras copiaveis nos titulos */
+  [].forEach.call(document.querySelectorAll("section.sec>h2,section.sec>h3,.part-head>h2"),function(h){
+    var id=h.closest("[id]").id,a=el("a","anchor","#");a.href="#"+id;a.setAttribute("aria-label","Link para a seção "+h.textContent.trim());h.appendChild(a);
+  });
 
   /* graficos */
   var SER={
@@ -882,10 +896,6 @@ bench/        benchmark .md vs HTML vs PNG</code></pre></div>
     var id=h.getAttribute("data-chart");
     if(id==="abord")renderAbord(h);else if(id==="tokens")renderTokens(h);else renderGroups(h,CH[id]);
   });
-})();
-</script>
-</body>
-</html>
   function dodge(){
     [].forEach.call(document.querySelectorAll(".grp"),function(g){
       var l=g.querySelector(".refl.lim");if(!l)return;var lr=l.getBoundingClientRect();
@@ -896,3 +906,7 @@ bench/        benchmark .md vs HTML vs PNG</code></pre></div>
     });
   }
   dodge();window.addEventListener("resize",dodge);
+})();
+</script>
+</body>
+</html>
